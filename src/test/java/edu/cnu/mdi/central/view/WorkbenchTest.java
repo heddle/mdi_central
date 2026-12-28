@@ -115,16 +115,16 @@ class WorkbenchTest {
         PlotStack plots = new PlotStack(bench);
         bench.addListener(plots::update);
         for (Units units : Units.values()) {
-            for (Kind kind : Kind.values()) {
+            for (Kind kind : Kind.in(units)) {
                 for (double factor : new double[] { 1 / 25.0, 1, 25 }) {
                     Potential usual = Potential.usual(units, kind);
                     bench.edit("Change", v -> usual.with(0, usual.values().get(0) * factor));
-                    if (!bench.potential().confines()) {
+                    if (bench.potential().scatters()) {
                         for (double share : new double[] { 0, 0.01, 1 }) {
                             bench.tryEnergy(share * bench.topEnergy());
                             check(plots, bench, units + " " + kind + " " + factor + " beam " + share);
                         }
-                        if (bench.potential().repels() || kind.needs().get(0).signed()) {
+                        if (bench.potential().repels() || bench.potential().canFlip()) {
                             bench.edit("Change", Potential::flipped);
                             check(plots, bench, units + " " + kind + " " + factor + " pushes");
                             bench.tryEnergy(-1);

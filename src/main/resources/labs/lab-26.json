@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "title": "Magic numbers",
+  "notes": "Nuclei with 2, 8, 20, 28, 50, 82 or 126 protons or neutrons are especially stable. These are the levels of a neutron in a nucleus of about 56 particles. Dashed lines mark the wide gaps, with the number of neutrons that fit in below. Set the spin–orbit strength to 0: which magic numbers go away? (The gap at 40 is much weaker in real nuclei.) Now raise it slowly. Levels split in two, and the one with more j goes down. Why does 1f split more than 1p?",
+  "units": "NUCLEAR",
+  "mass": 1,
+  "kind": "NUCLEUS",
+  "values": [
+    50.0,
+    4.86,
+    0.67,
+    6.0
+  ],
+  "l": 3,
+  "twoJ": 7,
+  "nodes": 0
+}

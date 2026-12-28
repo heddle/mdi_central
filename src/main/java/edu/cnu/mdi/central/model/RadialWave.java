@@ -22,15 +22,17 @@ public final class RadialWave implements Wave {
 
     private final Radial radial;
     private final int l;
+    private final int twoJ;
     private final double energy;
     private final double[] f;
     private final double[] g;
     private final boolean bound;
     private Averages averages;
 
-    RadialWave(Radial radial, int l, double energy, double[] f, double[] g, boolean bound) {
+    RadialWave(Radial radial, int l, int twoJ, double energy, double[] f, double[] g, boolean bound) {
         this.radial = radial;
         this.l = l;
+        this.twoJ = twoJ;
         this.energy = energy;
         this.f = f;
         this.g = g;
@@ -48,7 +50,7 @@ public final class RadialWave implements Wave {
         double all = 0;
         for (int i = 0; i < f.length; i++) {
             double u = Math.abs(Math.sqrt(radial.r[i]) * f[i]);
-            if (energy > radial.potential().effective(l, radial.r[i] * (1 - 1e-9))) {
+            if (energy > radial.potential().effective(l, twoJ, radial.r[i] * (1 - 1e-9))) {
                 most = Math.max(most, u);
             }
             all = Math.max(all, u);
@@ -177,7 +179,7 @@ public final class RadialWave implements Wave {
     @Override
     public double turningPoint() {
         for (int i = f.length - 1; i > 0; i--) {
-            if (energy > potential().effective(l, radial.r[i] * (1 - 1e-9))) {
+            if (energy > potential().effective(l, twoJ, radial.r[i] * (1 - 1e-9))) {
                 return radial.r[i];
             }
         }
@@ -191,14 +193,14 @@ public final class RadialWave implements Wave {
         }
         if (averages == null) {
             Potential v = potential();
-            double potential = sum(r -> v.at(r));
+            double potential = sum(r -> v.at(r) + Potential.turning(l, twoJ) * v.spin(r));
             double around = l == 0 ? 0 : v.kinetic() * l * (l + 1) * sum(r -> 1 / (r * r));
             double mean = sum(r -> r);
             double square = sum(r -> r * r);
             double spread = Math.sqrt(sum(r -> (r - mean) * (r - mean)));
             double center = l == 0 ? value(0) * value(0) / (4 * Math.PI) : 0;
             averages = new Averages(potential, energy - potential - around, around, mean, Math.sqrt(square), spread,
-                    sum(r -> 1 / r), sum(r -> energy < v.effective(l, r) ? 1 : 0), center);
+                    sum(r -> 1 / r), sum(r -> energy < v.effective(l, twoJ, r) ? 1 : 0), center);
         }
         return averages;
     }

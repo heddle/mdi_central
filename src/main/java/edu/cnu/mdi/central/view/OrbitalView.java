@@ -81,10 +81,11 @@ public final class OrbitalView extends PlainView3D {
         cut.addActionListener(e -> change(o -> o.withCut(cut.isSelected())));
         mix.addActionListener(e -> change(o -> {
             int i = mix.getSelectedIndex() - 1;
-            return o.withMix(i < 0 ? null : new Orbital.Mix(others.get(i).l(), others.get(i).nodes(), 0));
+            return o.withMix(i < 0 ? null : new Orbital.Mix(others.get(i).l(), others.get(i).nodes(), 0,
+                    others.get(i).twoJ()));
         }));
         mixState.addActionListener(e -> change(o -> o.withMix(new Orbital.Mix(o.mix().l(), o.mix().nodes(),
-                mixState.getSelectedIndex() - o.mix().l()))));
+                mixState.getSelectedIndex() - o.mix().l(), o.mix().twoJ()))));
         play.addActionListener(e -> {
             if (scene.playing()) {
                 scene.stop();

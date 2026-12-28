@@ -15,6 +15,8 @@ import javax.swing.JInternalFrame;
 import javax.swing.SwingUtilities;
 
 import edu.cnu.mdi.central.CentralApp;
+import edu.cnu.mdi.central.model.Kind;
+import edu.cnu.mdi.central.model.Units;
 import edu.cnu.mdi.central.model.Level;
 import edu.cnu.mdi.central.model.Study;
 import edu.cnu.mdi.desktop.Desktop;
@@ -123,6 +125,29 @@ public final class DesktopSmoke {
                 new OrbitalViewInfo(), new SliceViewInfo(), new CrossViewInfo(), new BeamViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
+        // A nucleus with spin: click one of a pair, change j, and turn the force off with the slider.
+        edt(() -> view.open("Open Lab", Study.lab(27)));
+        settle();
+        check(levels.shells.isSelected() && levels.compared.getText().contains("rms"), levels.compared.getText());
+        Level split = bench.levels().stream().filter(v -> v.is(3, 5, 0)).findFirst().orElseThrow();
+        place = levels.levels.place(split);
+        press(levels.levels, place.x, place.y);
+        check(bench.level() == split, "clicked " + split + ", got " + bench.level());
+        edt(() -> view.controls().spin.setSelectedIndex(0));
+        check(bench.level().is(3, 7, 0), "changed j, got " + bench.level());
+        edt(() -> view.controls().turn.setSelectedIndex(4));
+        check(bench.twoJ() == 9, "the same way round");
+        edt(() -> view.controls().sliders[3].setValue(0));
+        check(bench.potential().values().get(3) == 0, "no spin-orbit force");
+        screenshot("no-spin");
+        edt(() -> view.controls().sliders[3].setValue(view.controls().sliders[3].getMaximum() / 2));
+        check(bench.potential().values().get(3) > 1, "the force is back");
+        edt(() -> view.controls().units.setSelectedItem(Units.HADRON));
+        check(bench.potential().kind() == Kind.QUARKS && view.controls().kind.getItemCount() == 1, "quarks");
+        check(bench.measured().isEmpty() && !bench.levels().isEmpty(), "nothing measured to compare with");
+        screenshot("quarks");
+        edt(() -> view.controls().units.setSelectedItem(Units.ATOMIC));
+        check(bench.potential().kind() == Kind.COULOMB && view.controls().kind.getItemCount() == 6, "atoms");
         edt(() -> view.open("Open Lab", Study.lab(8)));
         edt(() -> bench.edit("Change", v -> v.with(0, 1.0)));
         screenshot("unbound");

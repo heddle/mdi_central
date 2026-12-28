@@ -79,7 +79,7 @@ final class EnergyPlot extends WavePlot {
         Level nearest = null;
         double best = REACH + 0.5;
         if (inside(e)) {
-            for (Level v : bench.levels(bench.l())) {
+            for (Level v : bench.mine()) {
                 double away = Math.abs(screenY(v.energy()) - e.getY());
                 if (away < best) {
                     best = away;
@@ -112,7 +112,7 @@ final class EnergyPlot extends WavePlot {
             g2.fill(new java.awt.geom.Rectangle2D.Double(screenX(wall), frame.y, frame.width, frame.height));
         }
         FontMetrics fm = g2.getFontMetrics();
-        for (Level v : bench.levels(bench.l())) {
+        for (Level v : bench.mine()) {
             if (v == bench.level()) {
                 continue;
             }
@@ -120,7 +120,7 @@ final class EnergyPlot extends WavePlot {
             double y = screenY(v.energy());
             // The name goes above the line, so there must be no other line there.
             double room = y - screenY(bench.energy());
-            boolean clear = Math.abs(room) >= fm.getHeight() - 2 && bench.levels(bench.l()).stream()
+            boolean clear = Math.abs(room) >= fm.getHeight() - 2 && bench.mine().stream()
                     .noneMatch(other -> other.energy() > v.energy() && y - screenY(other.energy()) < fm.getAscent());
             if (clear) {
                 g2.setColor(GRAY);

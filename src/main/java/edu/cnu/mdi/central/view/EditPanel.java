@@ -30,14 +30,14 @@ final class EditPanel extends JPanel implements Scrollable {
 
     private static final long serialVersionUID = 1L;
     private static final int TICKS = 1000;
-    private static final int MOST_NUMBERS = 3;
+    private static final int MOST_NUMBERS = 4;
     /** A slider goes from the usual value over this to the usual value times this. */
     private static final double SLIDE = 25;
 
     private final transient Workbench bench;
     final JComboBox<Units> units = new JComboBox<>(Units.values());
     final JTextField mass = new JTextField(6);
-    final JComboBox<Kind> kind = new JComboBox<>(Kind.values());
+    final JComboBox<Kind> kind = new JComboBox<>();
     private final JLabel formula = new JLabel();
     final javax.swing.JCheckBox repels = new javax.swing.JCheckBox("Pushes away");
     private final JPanel[] rows = new JPanel[MOST_NUMBERS];
@@ -45,6 +45,8 @@ final class EditPanel extends JPanel implements Scrollable {
     final JTextField[] numbers = new JTextField[MOST_NUMBERS];
     final JSlider[] sliders = new JSlider[MOST_NUMBERS];
     final JComboBox<String> turn = new JComboBox<>();
+    final JComboBox<String> spin = new JComboBox<>();
+    private final JPanel spinRow = pair(new JLabel("j, with spin"), spin);
     final JTextField energy = new JTextField(8);
     private final JLabel energyUnits = new JLabel();
     final JButton lower = new JButton("\u25bc Lower");
@@ -89,6 +91,7 @@ final class EditPanel extends JPanel implements Scrollable {
         }
         put(heading("Angular momentum"));
         put(pair(new JLabel("\u2113"), turn));
+        put(spinRow);
         put(heading("Energy"));
         put(pair(energy, energyUnits));
         put(pair(lower, higher));
@@ -105,7 +108,7 @@ final class EditPanel extends JPanel implements Scrollable {
         add(new JLabel(), rest);
 
         units.addActionListener(e -> edit("Change Units", v -> units.getSelectedItem() == v.units() ? v
-                : Potential.usual((Units) units.getSelectedItem(), v.kind())));
+                : usual((Units) units.getSelectedItem(), v.kind())));
         units.setToolTipText("Changing the units starts again from the usual numbers for them");
         commit(mass, () -> {
             double value = Scale.parse(mass.getText());
@@ -114,6 +117,11 @@ final class EditPanel extends JPanel implements Scrollable {
         kind.addActionListener(e -> edit("Change Potential", v -> kind.getSelectedItem() == v.kind() ? v
                 : new Potential(v.units(), v.mass(), (Kind) kind.getSelectedItem(),
                         ((Kind) kind.getSelectedItem()).usual(v.units()))));
+        spin.addActionListener(e -> {
+            if (!loading && spin.getSelectedIndex() >= 0) {
+                bench.turnSpin(bench.ways().get(spin.getSelectedIndex()));
+            }
+        });
         repels.setToolTipText("Turns the potential upside down, which makes its first number less than zero");
         repels.addActionListener(e -> edit("Change Potential", Potential::flipped));
         turn.addActionListener(e -> {
@@ -135,6 +143,13 @@ final class EditPanel extends JPanel implements Scrollable {
         update();
     }
 
+    /** The usual potential of a kind, or of the first one that makes sense in these units. */
+    private static Potential usual(Units units, Kind kind) {
+        Potential v = Potential.usual(units, kind.fits(units) ? kind : Kind.in(units).get(0));
+        // Two charmed quarks, with half the mass of one.
+        return units == Units.HADRON ? new Potential(units, 0.75, v.kind(), v.values()) : v;
+    }
+
     private void slide(int which) {
         if (loading) {
             return;
@@ -144,7 +159,11 @@ final class EditPanel extends JPanel implements Scrollable {
             bench.beginDrag();
         }
         double share = 2.0 * sliders[which].getValue() / TICKS - 1;
-        double value = Math.signum(bench.potential().values().get(which)) * usual(which) * Math.pow(SLIDE, share);
+        double sign = bench.potential().values().get(which) < 0 ? -1 : 1;
+        // Turning the spin-orbit force off has to be easy.
+        boolean off = bench.potential().kind().needs().get(which) == Kind.Value.SPIN_ORBIT
+                && sliders[which].getValue() == 0;
+        double value = off ? 0 : sign * usual(which) * Math.pow(SLIDE, share);
         double round = new java.math.BigDecimal(value).round(new java.math.MathContext(3)).doubleValue();
         edit("Change Potential", v -> v.with(which, round));
         if (!moving) {
@@ -232,9 +251,14 @@ final class EditPanel extends JPanel implements Scrollable {
             units.setSelectedItem(v.units());
             show(mass, Scale.plain(v.mass()));
             mass.setToolTipText(v.units().mass().isEmpty() ? "In units of m" : "In " + v.units().mass());
+            if (kind.getItemCount() == 0 || !((Kind) kind.getItemAt(0)).fits(v.units())
+                    || kind.getItemCount() != Kind.in(v.units()).size()) {
+                kind.removeAllItems();
+                Kind.in(v.units()).forEach(kind::addItem);
+            }
             kind.setSelectedItem(v.kind());
             formula.setText(formula(v.kind()));
-            repels.setVisible(v.kind().needs().get(0).signed());
+            repels.setVisible(v.canFlip());
             repels.setSelected(v.repels());
             for (int i = 0; i < MOST_NUMBERS; i++) {
                 boolean used = i < v.values().size();
@@ -251,20 +275,24 @@ final class EditPanel extends JPanel implements Scrollable {
                 }
             }
             turn.setSelectedIndex(bench.l());
+            spinRow.setVisible(bench.twoJ() != 0);
+            spin.removeAllItems();
+            bench.ways().forEach(j -> spin.addItem(j + "/2"));
+            spin.setSelectedIndex(bench.ways().indexOf(bench.twoJ()));
             // Levels are good to about eight figures.
             show(energy, Scale.plain(new java.math.BigDecimal(bench.energy()).round(new java.math.MathContext(8))
                     .doubleValue()));
             energyUnits.setText(v.units().energy());
             lower.setEnabled(bench.next(-1) != null);
             higher.setEnabled(bench.next(1) != null);
-            int mine = bench.levels(bench.l()).size();
+            int mine = bench.mine().size();
             Level level = bench.level();
             nearest.setEnabled(level == null && mine > 0);
             state.setText(bench.scattering() != null
                     ? "Scattering, \u03b4 = " + Scale.number(bench.scattering().shift(bench.l())) + " rad"
                     : level == null ? "Not a level" : level.name(v.units()) + ": " + (level.nodes() == 0 ? "no nodes"
                     : level.nodes() == 1 ? "1 node" : level.nodes() + " nodes"));
-            String letter = "\u2113 = " + bench.l();
+            String letter = "\u2113 = " + bench.l() + (bench.twoJ() == 0 ? "" : ", j = " + bench.twoJ() + "/2");
             count.setText(v.repels() ? "Nothing can be bound."
                     : v.confines() || v.kind() == Kind.COULOMB ? "Levels go on without end."
                     : mine == 0 ? "Nothing is bound at " + letter + "."
@@ -285,6 +313,8 @@ final class EditPanel extends JPanel implements Scrollable {
             case WELL -> "V = \u2212V\u2080 inside R";
             case BOX -> "V = 0 inside R, with a wall";
             case OSCILLATOR -> "V = m\u03c9\u00b2r\u00b2/2";
+            case NUCLEUS -> "Woods\u2013Saxon and spin\u2013orbit";
+            case QUARKS -> "V = M\u2080 \u2212 \u03ba\u0127c/r + \u03c3r";
             case WOODS_SAXON -> "V = \u2212V\u2080/(1 + exp((r \u2212 R)/a))";
         };
     }

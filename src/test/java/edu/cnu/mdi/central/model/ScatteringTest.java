@@ -265,9 +265,9 @@ class ScatteringTest {
     @Test
     void isQuick() {
         for (Units units : Units.values()) {
-            for (Kind kind : Kind.values()) {
+            for (Kind kind : Kind.in(units)) {
                 Potential v = Potential.usual(units, kind);
-                if (v.confines()) {
+                if (!v.scatters()) {
                     continue;
                 }
                 double top = Scattering.mostEnergy(v);

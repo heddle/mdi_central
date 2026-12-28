@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "title": "Charmonium",
+  "notes": "A charmed quark and its antiquark. Close together they attract like two charges, but far apart the force stays the same however far they go, so they can never be pulled free. Energies here are masses: circles are the measured ones, averaged over spin where possible. Which is higher, 2s or 1p? What would a Coulomb potential say? Make the coupling small, and then the tension, to see what each does. In Averages, divide ⟨T⟩ by the 1.5 GeV of one quark to estimate v²/c². Is it safe to leave out relativity?",
+  "units": "HADRON",
+  "mass": 0.75,
+  "kind": "QUARKS",
+  "values": [
+    0.568,
+    0.848,
+    2.808
+  ],
+  "l": 0,
+  "nodes": 0,
+  "measured": [
+    {
+      "name": "1s",
+      "l": 0,
+      "nodes": 0,
+      "energy": 3.0687
+    },
+    {
+      "name": "2s",
+      "l": 0,
+      "nodes": 1,
+      "energy": 3.674
+    },
+    {
+      "name": "1p",
+      "l": 1,
+      "nodes": 0,
+      "energy": 3.5253
+    },
+    {
+      "name": "1d",
+      "l": 2,
+      "nodes": 0,
+      "energy": 3.7737
+    }
+  ]
+}

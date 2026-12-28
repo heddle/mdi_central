@@ -146,6 +146,47 @@ class RadialTest {
         }
     }
 
+    /** Levels that depend on the spin, against the same separate method. */
+    @Test
+    void spinOrbitAgainstAGrid() {
+        Potential v = new Potential(Units.NUCLEAR, 1, Kind.NUCLEUS, List.of(50.0, 4.86, 0.67, 6.0));
+        List<Level> levels = new Radial(v).levels();
+        levels.parallelStream().filter(level -> level.energy() < -3).forEach(level -> {
+            double best = (4 * grid(v, level, 8000) - grid(v, level, 4000)) / 3;
+            assertEquals(best, level.energy(), 1e-3, level.toString());
+        });
+        // More j is lower, and with no spin-orbit force the two agree with Woods-Saxon.
+        for (Level a : levels) {
+            for (Level b : levels) {
+                if (a.l() == b.l() && a.nodes() == b.nodes() && a.twoJ() > b.twoJ()) {
+                    assertTrue(a.energy() < b.energy());
+                }
+            }
+        }
+        List<Level> none = new Radial(v.with(3, 0)).levels();
+        List<Level> plain = new Radial(new Potential(Units.NUCLEAR, 1, Kind.WOODS_SAXON, List.of(50.0, 4.86, 0.67)))
+                .levels();
+        for (Level a : none) {
+            assertEquals(energy(plain, a.l(), a.nodes()), a.energy(), 1e-8);
+        }
+        assertEquals(plain.stream().mapToInt(Level::room).sum(), none.stream().mapToInt(Level::room).sum());
+    }
+
+    /** With only a string, s levels are zeros of the Airy function; with only a charge, they go as in hydrogen. */
+    @Test
+    void quarks() {
+        double c = Potential.usual(Units.HADRON, Kind.QUARKS).kinetic();
+        List<Level> string = new Radial(new Potential(Units.HADRON, 1, Kind.QUARKS, List.of(0.001, 0.9, 1.0))).levels();
+        double[] airy = { 2.338107410, 4.087949444, 5.520559828 };
+        for (int n = 0; n < 3; n++) {
+            assertEquals(1 + airy[n] * Math.cbrt(c * 0.81), energy(string, 0, n), 2e-3);
+        }
+        List<Level> charge = new Radial(new Potential(Units.HADRON, 1, Kind.QUARKS, List.of(5.0, 0.001, 20.0))).levels();
+        // The binding is mu kappa^2 / 2.
+        assertEquals(20 - 12.5, energy(charge, 0, 0), 2e-3);
+        assertEquals(20 - 12.5 / 4, energy(charge, 1, 0), 2e-3);
+    }
+
     private static double grid(Potential v, Level level, int points) {
         double h = 20.0 / points;
         double low = -v.values().get(0);
@@ -153,7 +194,7 @@ class RadialTest {
         double c = v.kinetic() / (h * h);
         double[] effective = new double[points];
         for (int j = 1; j < points; j++) {
-            effective[j] = v.effective(level.l(), j * h);
+            effective[j] = v.effective(level.l(), level.twoJ(), j * h);
         }
         for (int i = 0; i < 45; i++) {
             double e = 0.5 * (low + high);
@@ -175,7 +216,7 @@ class RadialTest {
     @Test
     void everyKindInEveryUnits() {
         for (Units units : Units.values()) {
-            for (Kind kind : Kind.values()) {
+            for (Kind kind : Kind.in(units)) {
                 Radial radial = new Radial(Potential.usual(units, kind));
                 List<Level> levels = radial.levels();
                 assertTrue(levels.size() > 3, units + " " + kind + " " + levels);

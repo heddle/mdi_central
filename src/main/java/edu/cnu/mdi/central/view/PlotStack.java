@@ -81,10 +81,12 @@ final class PlotStack extends JPanel {
         if (bench.l() > 0) {
             traces.add(sample(v::at, high, WavePlot.GRAY, true));
         }
-        traces.add(sample(r -> v.effective(bench.l(), r), high, WavePlot.DARK, false));
+        traces.add(sample(bench::effective, high, WavePlot.DARK, false));
         energies.setTraces(traces);
         if (bench.l() > 0) {
-            energies.setNames("V", "V + \u0127\u00b2\u2113(\u2113+1)/2mr\u00b2, \u2113 = " + bench.l());
+            energies.setNames("V", bench.twoJ() == 0
+                    ? "V + \u0127\u00b2\u2113(\u2113+1)/2mr\u00b2, \u2113 = " + bench.l()
+                    : "Effective V, \u2113 = " + bench.l() + ", j = " + bench.twoJ() + "/2");
         } else {
             energies.setNames();
         }
@@ -146,11 +148,10 @@ final class PlotStack extends JPanel {
         g.setColor(new Color(WavePlot.BLUE.getRed(), WavePlot.BLUE.getGreen(), WavePlot.BLUE.getBlue(), 70));
         WavePlot.Trace line = below.traces().get(0);
         double zero = below.screenY(0);
-        Potential v = bench.potential();
         for (int i = 0; i + 1 < line.x().length; i++) {
             double a = line.x()[i];
             double b = line.x()[i + 1];
-            if (v.effective(bench.l(), 0.5 * (a + b)) > bench.energy()) {
+            if (bench.effective(0.5 * (a + b)) > bench.energy()) {
                 // Whole pixels, so that the slices neither overlap nor leave gaps.
                 double left = Math.rint(below.screenX(a));
                 double right = Math.rint(below.screenX(b));
@@ -193,7 +194,7 @@ final class PlotStack extends JPanel {
 
     private Scale energyScale() {
         Potential v = bench.potential();
-        List<Level> mine = bench.levels(bench.l());
+        List<Level> mine = bench.mine();
         double e = bench.energy();
         if (bench.scattering() != null) {
             double depth = v.kind() == edu.cnu.mdi.central.model.Kind.WELL
@@ -210,9 +211,16 @@ final class PlotStack extends JPanel {
             double low = 1.4 * Math.max(lowest, 6 * e);
             return Scale.around(low, -0.4 * low, 6);
         }
-        case WELL, WOODS_SAXON -> {
+        case WELL, WOODS_SAXON, NUCLEUS -> {
             double depth = Math.abs(v.values().get(0));
             return Scale.around(Math.min(-1.1 * depth, 1.05 * e), (v.repels() ? 1.1 : 0.35) * depth, 6);
+        }
+        case QUARKS -> {
+            // The levels are far above zero but close to each other.
+            double high = Math.max(e, mine.get(Math.min(2, mine.size() - 1)).energy());
+            double low = Math.min(e, bench.levels().get(0).energy());
+            double room = Math.max(high - low, 0.1 * (bench.levels().get(bench.levels().size() - 1).energy() - low));
+            return Scale.around(low - 0.6 * room, high + 0.4 * room, 6);
         }
         default -> {
             double high = Math.max(e, mine.get(Math.min(2, mine.size() - 1)).energy());

@@ -102,7 +102,7 @@ class CloudTest {
     @Test
     void surfacesAreClosed() {
         for (Units units : Units.values()) {
-            for (Kind kind : Kind.values()) {
+            for (Kind kind : Kind.in(units)) {
                 Radial radial = new Radial(Potential.usual(units, kind));
                 for (Level v : radial.levels()) {
                     for (int m : new int[] { 0, v.l() }) {

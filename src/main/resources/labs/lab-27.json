@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "title": "Neutrons in lead",
+  "notes": "Lead-208 has 126 neutrons, a magic number. Circles are energies measured by taking one neutron out or putting one more in. Four numbers were set to fit these eight levels. How well do they do? Find the gap above 126. Then find 1i13/2: it has come down from the shell above to join levels of the other parity. Set the spin–orbit strength to 0 and see what happens to the gap and to the fit.",
+  "units": "NUCLEAR",
+  "mass": 1,
+  "kind": "NUCLEUS",
+  "values": [
+    44.2,
+    7.52,
+    0.675,
+    8.1
+  ],
+  "l": 6,
+  "twoJ": 13,
+  "nodes": 0,
+  "measured": [
+    {
+      "name": "3p1/2",
+      "l": 1,
+      "nodes": 2,
+      "twoJ": 1,
+      "energy": -7.37
+    },
+    {
+      "name": "2f5/2",
+      "l": 3,
+      "nodes": 1,
+      "twoJ": 5,
+      "energy": -7.94
+    },
+    {
+      "name": "3p3/2",
+      "l": 1,
+      "nodes": 2,
+      "twoJ": 3,
+      "energy": -8.27
+    },
+    {
+      "name": "1i13/2",
+      "l": 6,
+      "nodes": 0,
+      "twoJ": 13,
+      "energy": -9.0
+    },
+    {
+      "name": "2f7/2",
+      "l": 3,
+      "nodes": 1,
+      "twoJ": 7,
+      "energy": -9.71
+    },
+    {
+      "name": "1h9/2",
+      "l": 5,
+      "nodes": 0,
+      "twoJ": 9,
+      "energy": -10.78
+    },
+    {
+      "name": "2g9/2",
+      "l": 4,
+      "nodes": 1,
+      "twoJ": 9,
+      "energy": -3.94
+    },
+    {
+      "name": "1i11/2",
+      "l": 6,
+      "nodes": 0,
+      "twoJ": 11,
+      "energy": -3.16
+    }
+  ]
+}

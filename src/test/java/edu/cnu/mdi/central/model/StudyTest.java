@@ -53,7 +53,7 @@ class StudyTest {
             assertEquals(lab, Study.fromJson(lab.toJson()));
             assertTrue(lab.notes().length() > 100 && !lab.title().isEmpty());
             if (lab.nodes() != Study.TRIAL) {
-                assertTrue(radial(i).levels().stream().anyMatch(v -> v.l() == lab.l() && v.nodes() == lab.nodes()),
+                assertTrue(radial(i).levels().stream().anyMatch(v -> v.is(lab.l(), lab.twoJ(), lab.nodes())),
                         "lab " + i);
             }
         }
@@ -275,7 +275,7 @@ class StudyTest {
 
     @Test
     void scatteringLabsFit() {
-        for (int i = 17; i <= Study.LABS; i++) {
+        for (int i = 17; i <= 24; i++) {
             Study lab = Study.lab(i);
             double top = lab.scatter().topFor(lab.potential());
             assertEquals(lab.scatter().top(), top, "lab " + i);
@@ -404,5 +404,87 @@ class StudyTest {
         Scattering push = new Scattering(Study.lab(24).potential().flipped(), 10);
         assertEquals(beam(24, 10).born(1), push.born(1), 1e-12);
         assertTrue(Math.abs(push.differential(1) / beam(24, 10).differential(1) - 1) > 0.1);
+    }
+
+    private static double miss(Study lab) {
+        List<Level> levels = new Radial(lab.potential()).levels();
+        double sum = 0;
+        for (Measured m : lab.measured()) {
+            double e = levels.stream().filter(v -> v.is(m.l(), m.twoJ(), m.nodes())).findFirst().orElseThrow().energy();
+            sum += (e - m.energy()) * (e - m.energy());
+        }
+        return Math.sqrt(sum / lab.measured().size());
+    }
+
+    private static List<Integer> magic(Potential v) {
+        return Shell.of(new Radial(v).levels()).stream().map(Shell::count).toList();
+    }
+
+    @Test
+    void lab25Deuteron() {
+        Study lab = Study.lab(25);
+        Radial r = new Radial(lab.potential());
+        assertEquals(1, r.levels().size());
+        assertTrue(miss(lab) < 0.001);
+        RadialWave.Averages a = r.state(r.levels().get(0)).averages();
+        assertEquals(1.95, a.rms() / 2, 0.01);
+        assertEquals(0.63, a.forbidden(), 0.01);
+        assertEquals(5.41, Scattering.length(lab.potential()), 0.02);
+    }
+
+    @Test
+    void lab26MagicNumbers() {
+        Potential v = Study.lab(26).potential();
+        System.out.println("Magic with spin " + magic(v) + ", without " + magic(v.with(3, 0)));
+        assertTrue(magic(v).containsAll(List.of(2, 8, 20, 28, 50)), magic(v).toString());
+        assertFalse(magic(v.with(3, 0)).contains(28));
+        assertFalse(magic(v.with(3, 0)).contains(50));
+        assertEquals(List.of(2, 10, 28), magic(Potential.usual(Units.ATOMIC, Kind.COULOMB)).subList(0, 3));
+        assertEquals(List.of(2, 8, 20, 40), magic(Potential.usual(Units.NUCLEAR, Kind.OSCILLATOR)).subList(0, 4));
+        assertTrue(magic(v.with(3, 0)).contains(40));
+        List<Level> all = new Radial(v).levels();
+        double p = all.stream().filter(x -> x.is(1, 1, 0)).findFirst().orElseThrow().energy()
+                - all.stream().filter(x -> x.is(1, 3, 0)).findFirst().orElseThrow().energy();
+        double f = all.stream().filter(x -> x.is(3, 5, 0)).findFirst().orElseThrow().energy()
+                - all.stream().filter(x -> x.is(3, 7, 0)).findFirst().orElseThrow().energy();
+        assertTrue(f > 2 * p);
+    }
+
+    @Test
+    void lab27Lead() {
+        Study lab = Study.lab(27);
+        System.out.println("Lead: magic " + magic(lab.potential()) + ", without spin "
+                + magic(lab.potential().with(3, 0)) + ", miss " + miss(lab));
+        assertTrue(miss(lab) < 0.33);
+        assertTrue(magic(lab.potential()).containsAll(List.of(82, 126)), magic(lab.potential()).toString());
+        assertFalse(magic(lab.potential().with(3, 0)).contains(126));
+    }
+
+    @Test
+    void labs28And29Quarks() {
+        Study charm = Study.lab(28);
+        Study bottom = Study.lab(29);
+        assertTrue(miss(charm) < 0.016, "charm " + miss(charm));
+        assertTrue(miss(bottom) < 0.008, "bottom " + miss(bottom));
+        Radial c = new Radial(charm.potential());
+        Radial b = new Radial(bottom.potential());
+        assertTrue(find(c, "2s").energy() > find(c, "1p").energy());
+        double v2 = (averages(c, "1s").radial() + averages(c, "1s").around()) / 1.5;
+        System.out.println("v2/c2 " + v2 + " rms " + averages(c, "1s").rms() + " "
+                + averages(b, "1s").rms());
+        assertTrue(averages(b, "1s").rms() < 0.6 * averages(c, "1s").rms());
+        assertEquals(2, c.levels().stream().filter(v -> v.l() == 0 && v.energy() < 3.73).count());
+        assertEquals(3, b.levels().stream().filter(v -> v.l() == 0 && v.energy() < 10.56).count());
+    }
+
+    @Test
+    void measuredLevelsAreChecked() {
+        String start = "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"measured\":";
+        for (String bad : new String[] { "[null]}", "[{}]}", "[{\"name\":\"a\",\"l\":9}]}",
+                "[{\"name\":\"a\",\"l\":1,\"twoJ\":7}]}" }) {
+            IOException e = assertThrows(IOException.class, () -> Study.fromJson(start + bad), bad);
+            assertFalse(e.getMessage().isBlank());
+        }
+        assertThrows(IOException.class, () -> Study.fromJson("{\"version\":1,\"kind\":\"QUARKS\",\"values\":[1,1,1]}"));
     }
 }

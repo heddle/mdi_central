@@ -205,7 +205,8 @@ public final class BeamView extends BaseView {
                     draw(g2);
                 } else if (bench.scattering() == null) {
                     g2.setColor(WavePlot.GRAY);
-                    g2.drawString("Choose an energy above zero to send in a beam.", 12, 24);
+                    g2.drawString(bench.potential().scatters() ? "Choose an energy above zero to send in a beam."
+                            : "There is no scattering in this potential.", 12, 24);
                 }
             } finally {
                 g2.dispose();

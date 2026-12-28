@@ -19,8 +19,11 @@ import java.util.Locale;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import edu.cnu.mdi.central.model.Kind;
 import edu.cnu.mdi.central.model.Level;
+import edu.cnu.mdi.central.model.Measured;
 import edu.cnu.mdi.central.model.Radial;
+import edu.cnu.mdi.central.model.Shell;
 import edu.cnu.mdi.central.model.Units;
 import edu.cnu.mdi.ui.fonts.Fonts;
 
@@ -32,6 +35,7 @@ final class LevelsPanel extends JPanel {
 
     private final transient Workbench bench;
     private boolean even;
+    private boolean shells;
 
     LevelsPanel(Workbench bench) {
         this.bench = bench;
@@ -61,6 +65,11 @@ final class LevelsPanel extends JPanel {
         repaint();
     }
 
+    void setShells(boolean on) {
+        shells = on;
+        repaint();
+    }
+
     private Rectangle frame() {
         int left = even ? 14 : 62;
         return new Rectangle(left, 12, Math.max(10, getWidth() - left - 12), Math.max(10, getHeight() - 12 - 34));
@@ -71,8 +80,17 @@ final class LevelsPanel extends JPanel {
         List<Level> all = bench.levels();
         double low = all.get(0).energy();
         double high = bench.potential().confines() ? all.get(all.size() - 1).energy() : 0;
+        boolean quarks = bench.potential().kind() == Kind.QUARKS;
+        if (!bench.measured().isEmpty()) {
+            low = Math.min(low, bench.measured().stream().mapToDouble(Measured::energy).min().getAsDouble());
+            if (quarks) {
+                // What was measured is at the bottom, and the levels go on far above it.
+                double top = bench.measured().stream().mapToDouble(Measured::energy).max().getAsDouble();
+                high = Math.min(high, top + 0.35 * (top - low));
+            }
+        }
         double room = 0.04 * (high - low);
-        return Scale.around(bench.potential().confines() ? 0 : low - room, high + room, 6);
+        return Scale.around(bench.potential().confines() && !quarks ? 0 : low - room, high + room, 6);
     }
 
     /** How far up each level goes, from 0 to 1. */
@@ -104,10 +122,45 @@ final class LevelsPanel extends JPanel {
         return frame.x + frame.width * (l + 0.5) / (Radial.MOST_L + 1);
     }
 
+    /** Levels with the spin the same way round as the particle go on the left, and the others on the right. */
+    private static double offset(Rectangle frame, int l, int twoJ) {
+        return twoJ == 0 || l == 0 ? 0 : (twoJ > 2 * l ? -0.22 : 0.22) * frame.width / (Radial.MOST_L + 1);
+    }
+
+    private static double center(Rectangle frame, Level level) {
+        return column(frame, level.l()) + offset(frame, level.l(), level.twoJ());
+    }
+
+    private static boolean beside(Level a, Level b) {
+        return a.l() == b.l() && a.twoJ() == b.twoJ();
+    }
+
+    /** A line across each wide gap, with the number of particles that fit in below it. */
+    private void drawShells(Graphics2D g2, Rectangle frame) {
+        double[] up = heights();
+        FontMetrics fm = g2.getFontMetrics();
+        for (Shell shell : Shell.of(bench.levels())) {
+            double below = 0;
+            double above = 1;
+            for (int i = 0; i < up.length; i++) {
+                double e = bench.levels().get(i).energy();
+                below = e == shell.low() ? up[i] : below;
+                above = e == shell.high() ? up[i] : above;
+            }
+            double y = y(frame, 0.5 * (below + above));
+            String text = String.valueOf(shell.count());
+            g2.setColor(WavePlot.GREEN);
+            g2.setStroke(WavePlot.stroke(1, true));
+            g2.draw(new Line2D.Double(frame.x, y, frame.x + frame.width - fm.stringWidth(text) - 10.0, y));
+            g2.drawString(text, frame.x + frame.width - fm.stringWidth(text) - 5f, (float) y + fm.getAscent() / 2f - 1);
+        }
+        g2.setStroke(WavePlot.stroke(1, false));
+    }
+
     /** Where a level is drawn. */
     Point place(Level level) {
         Rectangle frame = frame();
-        return new Point((int) column(frame, level.l()),
+        return new Point((int) center(frame, level),
                 (int) Math.round(y(frame, heights()[bench.levels().indexOf(level)])));
     }
 
@@ -122,7 +175,7 @@ final class LevelsPanel extends JPanel {
         for (int i = 0; i < up.length; i++) {
             Level level = bench.levels().get(i);
             double away = Math.abs(y(frame, up[i]) - py);
-            if (Math.abs(column(frame, level.l()) - px) < 0.5 * frame.width / (Radial.MOST_L + 1) && away < least) {
+            if (Math.abs(center(frame, level) - px) < (level.twoJ() == 0 ? 0.5 : 0.22) * frame.width / (Radial.MOST_L + 1) && away < least) {
                 least = away;
                 best = level;
             }
@@ -180,28 +233,55 @@ final class LevelsPanel extends JPanel {
                 g2.drawString(units.energy(), 4, frame.y + fm.getAscent() + 14);
             }
         }
+        if (shells) {
+            drawShells(g2, frame);
+        }
+        g2.clipRect(frame.x, 0, frame.width, frame.y + frame.height);
         double[] up = heights();
         double half = 0.36 * frame.width / (Radial.MOST_L + 1);
         Level shown = bench.level();
         double shownY = shown == null ? Double.NaN : place(shown).y;
         for (int i = 0; i < up.length; i++) {
             Level level = bench.levels().get(i);
+            if (up[i] > 1) {
+                continue;
+            }
             boolean chosen = level == shown;
             boolean partner = shown != null && Radial.same(level, shown);
-            double x = column(frame, level.l());
+            double x = center(frame, level);
+            double wide = half * (level.twoJ() == 0 ? 1 : 0.5);
             double y = y(frame, up[i]);
             g2.setColor(partner ? WavePlot.BLUE : WavePlot.GRAY);
             g2.setStroke(WavePlot.stroke(chosen ? 4 : 2, false));
-            g2.draw(new Line2D.Double(x - half, y, x + half, y));
+            g2.draw(new Line2D.Double(x - wide, y, x + wide, y));
             // The name goes above the line, so there must be no other line there.
-            boolean clear = shown == null || shown.l() != level.l() || Math.abs(y - shownY) >= fm.getHeight() - 1;
+            boolean clear = shown == null || !beside(shown, level) || Math.abs(y - shownY) >= fm.getHeight() - 1;
             for (int j = i + 1; j < up.length; j++) {
-                clear &= bench.levels().get(j).l() != level.l() || y - y(frame, up[j]) >= fm.getAscent() + 2;
+                clear &= !beside(bench.levels().get(j), level) || y - y(frame, up[j]) >= fm.getAscent() + 2;
             }
             if (chosen || clear) {
                 String name = level.name(units);
                 float base = y - fm.getHeight() < frame.y ? (float) y + fm.getAscent() + 2 : (float) y - 4;
-                g2.drawString(name, (float) x - fm.stringWidth(name) / 2f, base);
+                float left = (float) x - fm.stringWidth(name) / 2f;
+                if (shells && !even) {
+                    // So that the line of a shell does not go through the name.
+                    java.awt.Color ink = g2.getColor();
+                    g2.setColor(getBackground());
+                    g2.fill(new Rectangle((int) left - 1, (int) base - fm.getAscent() + 3, fm.stringWidth(name) + 2,
+                            fm.getAscent() - 2));
+                    g2.setColor(ink);
+                }
+                g2.drawString(name, left, base);
+            }
+        }
+        if (!even) {
+            for (Measured m : bench.measured()) {
+                double x = column(frame, m.l()) + offset(frame, m.l(), m.twoJ()) + half * (m.twoJ() == 0 ? 1 : 0.5) + 3;
+                Scale scale = scale();
+                double y = y(frame, (m.energy() - scale.low()) / (scale.high() - scale.low()));
+                g2.setColor(WavePlot.ORANGE);
+                g2.setStroke(WavePlot.stroke(1.5f, false));
+                g2.draw(new java.awt.geom.Ellipse2D.Double(x - 3.5, y - 3.5, 7, 7));
             }
         }
         if (shown == null) {
@@ -210,7 +290,7 @@ final class LevelsPanel extends JPanel {
             if (!even && y > frame.y && y < frame.y + frame.height) {
                 g2.setColor(WavePlot.ORANGE);
                 g2.setStroke(WavePlot.stroke(2, true));
-                double x = column(frame, bench.l());
+                double x = column(frame, bench.l()) + offset(frame, bench.l(), bench.twoJ());
                 g2.draw(new Line2D.Double(x - half, y, x + half, y));
             }
         }

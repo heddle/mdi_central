@@ -9,7 +9,9 @@ public enum Units {
      * zs, which is 1e-21 s. */
     NUCLEAR("MeV and fm", "MeV", "fm", "nucleon masses", 20.735530, 1.4399645, "zs", 0.6582119569),
     /** Dimensionless, with h-bar = m = e = 1. Energies are then in hartrees and lengths in Bohr radii. */
-    NATURAL("\u0127 = m = e = 1", "", "", "", 0.5, 1, "", 1);
+    NATURAL("\u0127 = m = e = 1", "", "", "", 0.5, 1, "", 1),
+    /** For quarks: energies in GeV, lengths in fm and masses in GeV/c\u00b2. Times are in ys, which is 1e-24 s. */
+    HADRON("GeV and fm", "GeV", "fm", "GeV/c\u00b2", 0.0194689686, 0.0014399645, "ys", 0.6582119569);
 
     private final String title;
     private final String energy;

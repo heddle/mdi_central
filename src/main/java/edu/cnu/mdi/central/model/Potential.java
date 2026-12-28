@@ -14,6 +14,10 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
 
     /** The softest edge that a Woods-Saxon well can have, and the sharpest, as a share of its radius. */
     private static final double SHARPEST = 0.02;
+    /** In GeV fm. */
+    private static final double HBAR_C = 0.1973269804;
+    /** The square of the Compton wavelength of a pion over 2\u03c0, in fm\u00b2. */
+    private static final double PION = 2.0;
 
     public Potential {
         if (units == null || kind == null || values == null) {
@@ -25,15 +29,18 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
         if (values.size() != kind.needs().size() || values.stream().anyMatch(java.util.Objects::isNull)) {
             throw new IllegalArgumentException(kind + " needs " + kind.needs().size() + " values.");
         }
+        if (!kind.fits(units)) {
+            throw new IllegalArgumentException(kind + " is not offered in " + units + ".");
+        }
         values = List.copyOf(values);
         for (int i = 0; i < values.size(); i++) {
             Kind.Value v = kind.needs().get(i);
-            if (!v.allows(values.get(i))) {
+            if (!v.allows(values.get(i)) || values.get(i) < 0 && !kind.flips()) {
                 throw new IllegalArgumentException(v.title() + " must be from " + v.least() + " to " + v.most()
-                        + (v.signed() ? ", or the same below zero." : "."));
+                        + (v.signed() && kind.flips() ? ", or the same below zero." : "."));
             }
         }
-        if (kind == Kind.WOODS_SAXON && !(values.get(2) >= SHARPEST * values.get(1) && values.get(2) <= values.get(1))) {
+        if ((kind == Kind.WOODS_SAXON || kind == Kind.NUCLEUS) && !(values.get(2) >= SHARPEST * values.get(1) && values.get(2) <= values.get(1))) {
             throw new IllegalArgumentException("The edge width must be from " + SHARPEST + " to 1 times the radius.");
         }
     }
@@ -64,13 +71,39 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
             case WELL -> r < values.get(1) ? -a : 0;
             case BOX -> r < a ? 0 : Double.POSITIVE_INFINITY;
             case OSCILLATOR -> a * a * r * r / (4 * kinetic());
-            case WOODS_SAXON -> -a / (1 + Math.exp((r - values.get(1)) / values.get(2)));
+            case WOODS_SAXON, NUCLEUS -> -a / (1 + Math.exp((r - values.get(1)) / values.get(2)));
+            case QUARKS -> values.get(2) - a * HBAR_C / r + values.get(1) * r;
         };
     }
 
-    /** The potential energy with the energy of going around added. */
+    /**
+     * The extra potential energy for a spin of one half, for each unit of twice L\u00b7S. It is the usual form in nuclear
+     * physics, V\u209b(\u0127/m\u03c0c)\u00b2(1/r)df/dr with f the shape of the well, and it pulls when the spin goes the same way
+     * round as the particle.
+     */
+    public double spin(double r) {
+        if (!kind.spins()) {
+            return 0;
+        }
+        double soft = values.get(2);
+        double x = (r - values.get(1)) / soft;
+        double edge = 1 / (2 + Math.exp(x) + Math.exp(-x));
+        return -values.get(3) * PION * edge / (soft * r);
+    }
+
+    /** Twice L\u00b7S for a spin of one half, given twice j, or 0 if j is 0, which stands for no spin. */
+    public static int turning(int l, int twoJ) {
+        return twoJ == 0 ? 0 : twoJ > 2 * l ? l : -l - 1;
+    }
+
+    /** The potential energy of one l and j with the energy of going around added. */
+    public double effective(int l, int twoJ, double r) {
+        return at(r) + turning(l, twoJ) * spin(r) + kinetic() * l * (l + 1) / (r * r);
+    }
+
+    /** The same without spin. */
     public double effective(int l, double r) {
-        return at(r) + kinetic() * l * (l + 1) / (r * r);
+        return effective(l, 0, r);
     }
 
     /** The energy needed to get away, which is infinite if nothing can. */
@@ -79,17 +112,27 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
     }
 
     public boolean confines() {
-        return kind == Kind.BOX || kind == Kind.OSCILLATOR;
+        return kind == Kind.BOX || kind == Kind.OSCILLATOR || kind == Kind.QUARKS;
+    }
+
+    /** Whether scattering is worked out for it. That is not so for anything with spin. */
+    public boolean scatters() {
+        return !confines() && !kind.spins();
+    }
+
+    /** Whether it can be turned upside down. */
+    public boolean canFlip() {
+        return kind.flips();
     }
 
     /** Whether it pushes the particle away. */
     public boolean repels() {
-        return kind.needs().get(0).signed() && values.get(0) < 0;
+        return kind.flips() && values.get(0) < 0;
     }
 
     /** The same potential turned upside down, if that is allowed. */
     public Potential flipped() {
-        return kind.needs().get(0).signed() ? with(0, -values.get(0)) : this;
+        return kind.flips() ? with(0, -values.get(0)) : this;
     }
 
     /** How far it reaches, in a rough way: its radius or its range. */
@@ -107,7 +150,9 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
         return switch (kind) {
             case COULOMB -> bohr();
             case SCREENED -> Math.min(bohr(), values.get(1));
-            case WELL, WOODS_SAXON -> values.get(1);
+            case WELL, WOODS_SAXON, NUCLEUS -> values.get(1);
+            // Whichever is smaller of what the pull and the string would give alone.
+            case QUARKS -> Math.min(2 * kinetic() / (values.get(0) * HBAR_C), Math.cbrt(kinetic() / values.get(1)));
             case BOX -> values.get(0);
             case OSCILLATOR -> Math.sqrt(2 * kinetic() / values.get(0));
         };

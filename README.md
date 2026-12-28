@@ -13,6 +13,8 @@ only on its distance from the center, as in an atom or a nucleus. Built on
 
 ![The levels of a neutron in a nucleus](docs/nucleus.png)
 
+![Neutron levels in lead, with magic numbers and measured energies](docs/lead.png)
+
 ![A beam meets a hard ball and leaves a shadow](docs/beam.png)
 
 ![A resonance, where the wave stays inside the barrier for a while](docs/resonance.png)
@@ -38,6 +40,10 @@ mvn compile exec:java
   harmonic oscillator, and the Woods–Saxon well of nuclear physics. Move the
   sliders and everything follows. **Pushes away** turns a Coulomb potential or a
   well upside down.
+- **Spin** matters in **Nucleus, with spin**, which adds a spin–orbit force. Each
+  level then has a j, and 1f splits into 1f7/2 and 1f5/2.
+- **Quarks** attract like charges close together, with a force that stays the same
+  far apart. Energies are then the masses of particles, in GeV.
 - **The effective potential** adds the energy of going around, so you can see
   the centrifugal barrier grow with ℓ.
 - **The radial wave** u = rR is in the middle plot. Below it is either R or the
@@ -46,6 +52,9 @@ mvn compile exec:java
 - **Trial energies**: drag the energy line anywhere, and the wave runs away far
   out unless the energy is a level.
 - **Levels** shows every level by ℓ, and which ones share an energy.
+  **Shells** marks the wide gaps with the number of particles that fit in below,
+  which gives the magic numbers. Circles are measured energies, in labs 25 and 27
+  to 29.
 - **Averages** gives the energies ⟨V⟩ and ⟨T⟩, with the kinetic energy split into
   moving in and out and going around, and the usual distances.
 - **Orbital** shows the state in three dimensions: a surface that holds a chosen
@@ -62,15 +71,15 @@ mvn compile exec:java
   like. Click in the upper plot to choose the energy.
 - **Scattered Wave** is a picture of the beam as it goes past. Press Play to see
   the waves move, or show only the scattered part or the chance |ψ|².
-- **Labs** has 24 experiments, from hydrogen and screening to a nucleus, a muonic
-  atom, the shapes of orbitals, an atom that gives off light, a resonance, and
-  Rutherford's experiment.
-- Units are eV and nm, MeV and fm, or ħ = m = e = 1, with any mass.
+- **Labs** has 29 experiments, from hydrogen and screening to a nucleus, a muonic
+  atom, the shapes of orbitals, an atom that gives off light, a resonance,
+  Rutherford's experiment, magic numbers, and charmonium.
+- Units are eV and nm, MeV and fm, GeV and fm, or ħ = m = e = 1, with any mass.
 - Press the **i** button on a view for a page about it. Right-click a plot to
   save a picture.
 
 Levels are named as in atomic physics, with n = nodes + ℓ + 1, except in MeV and
-fm. There they are named as in nuclear physics, with nodes + 1.
+GeV. There they are named as in nuclear and particle physics, with nodes + 1.
 
 ## Write a lab
 
@@ -79,6 +88,8 @@ text editor: `title`, `notes`, `l`, `nodes` for the level to start at, or `energ
 for a trial, `chance`, which is `true` to show u² in the bottom plot, and
 `orbital`, which opens Orbital and Slice. Labs 11 to 16 show what can go in it.
 `scatter` opens Cross Sections and Scattered Wave, as in labs 17 to 24.
+`twoJ` is twice j, for a nucleus with spin, and `measured` is a list of energies to
+compare with, as in lab 27.
 
 ## How it works
 
@@ -108,6 +119,13 @@ inside the potential to millions of times its size.
 - As many ℓ are added up as matter, up to 300. That sets the highest energy.
 - Levels are found for ℓ up to 6. Any that are left out lie above all of those shown.
 
+## What it leaves out
+
+- Scattering is not worked out for a nucleus with spin. Use Woods–Saxon for that.
+- The spins of the two quarks, and relativity. The measured masses are averaged over
+  spin where the states are known, and the quarks in charmonium move at about half the speed of light.
+- Protons in a nucleus also feel its charge, so the nuclear levels are for neutrons.
+
 ## Test
 
 ```bash
@@ -116,7 +134,8 @@ mvn verify
 
 Energies, averages and waves are checked against exact results for hydrogen, the
 oscillator and both square wells, against published levels for the screened
-potential, and against a separate grid method for random Woods–Saxon wells. Harmonics are
+potential, and against a separate grid method for random Woods–Saxon wells and for a nucleus with
+spin. Quarks are checked against Airy functions and hydrogen. Harmonics are
 checked to be orthonormal, and the swing of 1s + 2p against its exact value. Phase shifts are checked
 against the exact square well and hard ball, Numerov's method, Levinson's theorem,
 the optical theorem and the Born limit. Each

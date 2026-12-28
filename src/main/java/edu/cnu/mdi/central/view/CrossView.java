@@ -108,7 +108,7 @@ public final class CrossView extends BaseView {
             public void mousePressed(MouseEvent e) {
                 Rectangle frame = energies.getActiveBounds();
                 if (SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger() && frame != null
-                        && frame.contains(e.getPoint()) && !bench.potential().confines()) {
+                        && frame.contains(e.getPoint()) && bench.potential().scatters()) {
                     holding = true;
                     bench.beginDrag();
                     move(e);
@@ -164,7 +164,7 @@ public final class CrossView extends BaseView {
         }
         try {
             double wanted = Scale.parse(top.getText());
-            if (wanted > 0 && !bench.potential().confines()) {
+            if (wanted > 0 && bench.potential().scatters()) {
                 change(s -> s.withTop(Math.min(wanted, Scattering.mostEnergy(bench.potential()))));
             }
         } catch (NumberFormatException e) {
@@ -186,15 +186,15 @@ public final class CrossView extends BaseView {
         try {
             curve.setSelectedItem(s.curve());
             born.setSelected(s.born());
-            String text = v.confines() ? "" : Scale.plain(bench.topEnergy());
+            String text = !v.scatters() ? "" : Scale.plain(bench.topEnergy());
             top.setText(text);
             top.putClientProperty("shown", text);
-            top.setEnabled(!v.confines());
+            top.setEnabled(v.scatters());
             topUnits.setText(units.energy());
         } finally {
             loading = false;
         }
-        if (v.confines()) {
+        if (!v.scatters()) {
             sweep = null;
             worker.want(null);
         } else {
@@ -214,6 +214,7 @@ public final class CrossView extends BaseView {
         Potential v = bench.potential();
         if (s == null) {
             numbers.setText(v.confines() ? "Nothing gets out of this potential, so nothing scatters."
+                    : !v.scatters() ? "Scattering is not worked out for particles with spin. Use Woods\u2013Saxon."
                     : "Click in the upper plot to send in a beam.");
         } else if (!s.hasTotal()) {
             numbers.setText("The force reaches so far that the total is infinite.");
@@ -225,7 +226,7 @@ public final class CrossView extends BaseView {
             numbers.setText("\u03c3 = " + Scale.number(total) + area(v.units()) + extra + ball + ", with "
                     + String.format(java.util.Locale.US, "%.1f", 100 * s.part(bench.l()) / total) + "% from \u2113 = " + bench.l());
         }
-        if (v.confines() || v.kind() == Kind.COULOMB) {
+        if (!v.scatters() || v.kind() == Kind.COULOMB) {
             length.setText(" ");
         } else if (!v.equals(measured)) {
             length.setText("Scattering length " + Scale.number(Scattering.length(v))
@@ -240,7 +241,7 @@ public final class CrossView extends BaseView {
         energies.getParameters().setXLabel(units.energy().isEmpty() ? "E" : "E (" + units.energy() + ")");
         energies.getParameters().setYLabel(kind == Scatter.Curve.SHIFTS ? "\u03b4 / \u03c0"
                 : units.length().isEmpty() ? "\u03c3" : "\u03c3 (" + units.length() + "\u00b2)");
-        if (sweep == null || bench.potential().confines()) {
+        if (sweep == null || !bench.potential().scatters()) {
             energies.setTraces(List.of());
             energies.setNames();
             return;

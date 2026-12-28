@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "title": "Bottomonium",
+  "notes": "The same law for bottom quarks, which are three times heavier than charmed ones. The tension that fits is nearly the same as in charmonium, because the force does not care which quark it is. Heavier quarks sit closer together, so the Coulomb part matters more: compare the rms distance with that in charmonium. Above 10.56 GeV a level can fall apart into two lighter particles, and for charmonium that is 3.73 GeV. How many s levels are below that in each?",
+  "units": "HADRON",
+  "mass": 2.35,
+  "kind": "QUARKS",
+  "values": [
+    0.483,
+    0.962,
+    9.507
+  ],
+  "l": 0,
+  "nodes": 0,
+  "measured": [
+    {
+      "name": "1s",
+      "l": 0,
+      "nodes": 0,
+      "energy": 9.4449
+    },
+    {
+      "name": "2s",
+      "l": 0,
+      "nodes": 1,
+      "energy": 10.0172
+    },
+    {
+      "name": "3s",
+      "l": 0,
+      "nodes": 2,
+      "energy": 10.3552
+    },
+    {
+      "name": "1p",
+      "l": 1,
+      "nodes": 0,
+      "energy": 9.8999
+    },
+    {
+      "name": "2p",
+      "l": 1,
+      "nodes": 1,
+      "energy": 10.2603
+    },
+    {
+      "name": "1d",
+      "l": 2,
+      "nodes": 0,
+      "energy": 10.1637
+    }
+  ]
+}

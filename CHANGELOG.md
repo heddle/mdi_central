@@ -15,4 +15,9 @@
 - Scattering: phase shifts, total and differential cross sections, scattering
   lengths, the Born approximation, and moving pictures of the wave of a beam.
 - Coulomb potentials and wells that push instead of pull.
-- 24 labs, undo and redo, and saving potentials as JSON.
+- Nuclei with a spin–orbit force, with levels named by j and the magic numbers
+  marked at the gaps between shells.
+- Heavy quarks and antiquarks, in GeV and fm.
+- Measured energies next to the levels, for the deuteron, lead, charmonium and
+  bottomonium.
+- 29 labs, undo and redo, and saving potentials as JSON.

@@ -8,6 +8,7 @@ import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.UndoManager;
 
 import edu.cnu.mdi.central.model.Level;
+import edu.cnu.mdi.central.model.Measured;
 import edu.cnu.mdi.central.model.Orbital;
 import edu.cnu.mdi.central.model.Potential;
 import edu.cnu.mdi.central.model.Radial;
@@ -63,13 +64,58 @@ final class Workbench {
         return levels.stream().filter(v -> v.l() == l).toList();
     }
 
+    /** The levels with the l and the j shown, lowest first. */
+    List<Level> mine() {
+        return levels.stream().filter(v -> v.l() == l() && v.twoJ() == twoJ()).toList();
+    }
+
     int l() {
         return study.l();
     }
 
+    /** Twice the total angular momentum, or 0 if the spin does not matter. */
+    int twoJ() {
+        List<Integer> ways = radial.ways(l());
+        return ways.contains(study.twoJ()) ? study.twoJ() : ways.get(0);
+    }
+
+    /** Twice each j there is for the l shown. */
+    List<Integer> ways() {
+        return radial.ways(l());
+    }
+
+    /** The potential energy for the l and j shown, with the energy of going around added. */
+    double effective(double r) {
+        return potential().effective(l(), twoJ(), r);
+    }
+
+    /** The measured energies to compare with, which may be none. */
+    List<Measured> measured() {
+        return study.measured();
+    }
+
+    /** The level that a measured one belongs to, or null if there is none. */
+    Level match(Measured m) {
+        return levels.stream().filter(v -> v.l() == m.l() && v.nodes() == m.nodes()
+                && (v.twoJ() == m.twoJ() || v.twoJ() == 0 || m.twoJ() == 0)).findFirst().orElse(null);
+    }
+
+    /** How far the levels are from the measured ones, as a root mean square, or NaN if any is missing. */
+    double miss() {
+        double sum = 0;
+        for (Measured m : measured()) {
+            Level level = match(m);
+            if (level == null) {
+                return Double.NaN;
+            }
+            sum += (level.energy() - m.energy()) * (level.energy() - m.energy());
+        }
+        return Math.sqrt(sum / measured().size());
+    }
+
     /** The level shown, or null for a trial energy. */
     Level level() {
-        return levels.stream().filter(v -> v.l() == l() && v.nodes() == study.nodes()).findFirst().orElse(null);
+        return levels.stream().filter(v -> v.is(l(), twoJ(), study.nodes())).findFirst().orElse(null);
     }
 
     double energy() {
@@ -113,7 +159,7 @@ final class Workbench {
 
     /** The highest energy in the plots of scattering, or 0 if nothing gets away. */
     double topEnergy() {
-        return potential().confines() ? 0 : scatter().topFor(potential());
+        return !potential().scatters() ? 0 : scatter().topFor(potential());
     }
 
     boolean dragging() {
@@ -149,7 +195,8 @@ final class Workbench {
     Level mixed() {
         Orbital.Mix mix = orbital().mix();
         return mix == null || level() == null ? null : levels.stream()
-                .filter(v -> v.l() == mix.l() && v.nodes() == mix.nodes() && v != level()).findFirst().orElse(null);
+                .filter(v -> v.l() == mix.l() && v.nodes() == mix.nodes() && v != level()
+                        && (mix.twoJ() == 0 || v.twoJ() == 0 || v.twoJ() == mix.twoJ())).findFirst().orElse(null);
     }
 
     /** The radial wave of any level. */
@@ -159,26 +206,35 @@ final class Workbench {
 
     void select(Level level) {
         if (levels.contains(level) && level != level()) {
-            show(level.l(), level.nodes(), 0);
+            show(level.l(), level.twoJ(), level.nodes(), 0);
         }
     }
 
     /** Changes the angular momentum, keeping the number of nodes if there is such a level. */
     void turn(int l) {
         if (l != l() && l >= 0 && l <= Radial.MOST_L) {
-            show(l, study.nodes(), study.nodes() == Study.TRIAL ? study.energy() : energy());
+            // The same way round, if there is one.
+            int next = twoJ() == 0 ? 0 : l > 0 && twoJ() < 2 * l() ? 2 * l - 1 : 2 * l + 1;
+            show(l, next, study.nodes(), study.nodes() == Study.TRIAL ? study.energy() : energy());
+        }
+    }
+
+    /** Changes the total angular momentum, given as twice its value. */
+    void turnSpin(int twoJ) {
+        if (twoJ != twoJ() && ways().contains(twoJ)) {
+            show(l(), twoJ, study.nodes(), study.nodes() == Study.TRIAL ? study.energy() : energy());
         }
     }
 
     /** Shows the solution at any energy, brought into range if it is outside. */
     void tryEnergy(double energy) {
         if (Double.isFinite(energy)) {
-            show(l(), Study.TRIAL, energy);
+            show(l(), twoJ(), Study.TRIAL, energy);
         }
     }
 
     void nearestLevel() {
-        levels(l()).stream()
+        mine().stream()
                 .min(java.util.Comparator.comparingDouble(v -> Math.abs(v.energy() - energy()))).ifPresent(this::select);
     }
 
@@ -186,7 +242,7 @@ final class Workbench {
     Level next(int way) {
         Level now = level();
         Level found = null;
-        for (Level v : levels(l())) {
+        for (Level v : mine()) {
             if (now != null ? v.nodes() == now.nodes() + way
                     : way > 0 ? found == null && v.energy() > energy() : v.energy() < energy()) {
                 found = v;
@@ -195,8 +251,8 @@ final class Workbench {
         return found;
     }
 
-    private void show(int l, int nodes, double energy) {
-        study = study.showing(l, nodes, energy);
+    private void show(int l, int twoJ, int nodes, double energy) {
+        study = study.showing(l, twoJ, nodes, energy);
         look();
         changed();
     }
@@ -274,11 +330,11 @@ final class Workbench {
 
     /** Works out the wave, first moving to a level or an energy that exists if need be. */
     private void look() {
-        List<Level> mine = levels(l());
+        List<Level> mine = mine();
         scattering = null;
         if (study.nodes() != Study.TRIAL && !mine.isEmpty()) {
             Level level = mine.get(Math.min(study.nodes(), mine.size() - 1));
-            study = study.showing(l(), level.nodes(), 0);
+            study = study.showing(l(), twoJ(), level.nodes(), 0);
             wave = radial.state(level);
             return;
         }
@@ -286,17 +342,17 @@ final class Workbench {
         double energy = study.nodes() == Study.TRIAL ? study.energy()
                 : potential().repels() ? 0.25 * topEnergy() : 0.02 * low;
         energy = Math.max(low, Math.min(mostEnergy(), energy));
-        if (!potential().confines()) {
+        if (potential().scatters()) {
             // Right at zero there is neither a wave that dies away nor one that wiggles.
             double least = 1e-6 * topEnergy();
             energy = energy >= 0 ? Math.max(least, energy) : Math.min(1e-6 * low, energy);
         }
-        study = study.showing(l(), Study.TRIAL, energy);
-        if (energy > 0 && !potential().confines()) {
+        study = study.showing(l(), twoJ(), Study.TRIAL, energy);
+        if (energy > 0 && potential().scatters()) {
             scattering = new Scattering(potential(), energy);
             wave = scattering.partial(l());
         } else {
-            wave = radial.trial(l(), energy);
+            wave = radial.trial(l(), twoJ(), energy);
         }
     }
 
@@ -305,7 +361,8 @@ final class Workbench {
         Potential v = potential();
         return switch (v.kind()) {
             case COULOMB, SCREENED -> -4 * Math.abs(v.values().get(0)) * v.units().coulomb() / (2 * v.size());
-            case WELL, WOODS_SAXON -> -1.1 * Math.abs(v.values().get(0));
+            case WELL, WOODS_SAXON, NUCLEUS -> -1.1 * Math.abs(v.values().get(0));
+            case QUARKS -> v.values().get(2) - 4 * (v.values().get(2) - v.at(2 * v.size()));
             case BOX -> 0;
             case OSCILLATOR -> 0;
         };
@@ -313,7 +370,12 @@ final class Workbench {
 
     /** The highest energy that can be tried. */
     double mostEnergy() {
-        return potential().confines() ? 1.1 * levels.get(levels.size() - 1).energy() : topEnergy();
+        if (potential().confines()) {
+            double top = levels.get(levels.size() - 1).energy();
+            return top + 0.1 * (top - Math.min(0, leastEnergy()));
+        }
+        // Without scattering it has to stay below zero.
+        return potential().scatters() ? topEnergy() : 1e-6 * leastEnergy();
     }
 
     private final class Change extends AbstractUndoableEdit {

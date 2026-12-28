@@ -42,7 +42,7 @@ public final class Scattering {
      * @param energy above zero, and not above {@link #mostEnergy}
      */
     public Scattering(Potential potential, double energy) {
-        if (potential.confines() || !(energy > 0) || !(energy < Double.POSITIVE_INFINITY)) {
+        if (!potential.scatters() || !(energy > 0) || !(energy < Double.POSITIVE_INFINITY)) {
             throw new IllegalArgumentException("Nothing scatters at this energy.");
         }
         this.potential = potential;

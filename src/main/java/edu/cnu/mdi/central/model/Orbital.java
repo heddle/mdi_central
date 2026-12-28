@@ -16,10 +16,15 @@ public record Orbital(int m, boolean lobes, double share, boolean cut, Mix mix) 
     public static final Orbital USUAL = new Orbital(0, true, 0.8, false, null);
 
     /** A state of another level. */
-    public record Mix(int l, int nodes, int m) {
+    public record Mix(int l, int nodes, int m, int twoJ) {
+
+        public Mix(int l, int nodes, int m) {
+            this(l, nodes, m, 0);
+        }
 
         public Mix {
-            if (l < 0 || l > Radial.MOST_L || nodes < 0 || nodes > 100 || Math.abs(m) > l) {
+            if (l < 0 || l > Radial.MOST_L || nodes < 0 || nodes > 100 || Math.abs(m) > l
+                    || twoJ != 0 && Math.abs(twoJ - 2 * l) != 1) {
                 throw new IllegalArgumentException("The state to mix in does not exist.");
             }
         }

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "title": "The deuteron",
+  "notes": "A proton and a neutron with parallel spins, held by a square well. The depth is set to give the one measured energy. Is any other level bound? In Averages, how much of the time are the two further apart than the force reaches? Each is half of the rms distance from the center. Compare that with the measured 1.97 fm, and the scattering length in Cross Sections with 5.42 fm.",
+  "units": "NUCLEAR",
+  "mass": 0.5,
+  "kind": "WELL",
+  "values": [
+    33.735,
+    2.1
+  ],
+  "l": 0,
+  "nodes": 0,
+  "measured": [
+    {
+      "name": "Deuteron",
+      "l": 0,
+      "nodes": 0,
+      "energy": -2.2246
+    }
+  ]
+}
