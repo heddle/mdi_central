@@ -19,7 +19,24 @@ only on its distance from the center, as in an atom or a nucleus. Built on
 
 ![A resonance, where the wave stays inside the barrier for a while](docs/resonance.png)
 
-## Build and run
+## Run the prebuilt download
+
+[Download the latest runnable ZIP](https://github.com/heddle/mdi_central/releases/latest/download/mdi_central-runnable.zip) · [Release notes](https://github.com/heddle/mdi_central/releases/latest).
+
+With Java 17 or newer installed, extract the entire ZIP, open a terminal in the
+extracted folder, and run:
+
+```bash
+java -jar mdi_central.jar
+```
+
+Keep the bundled `lib` folder next to the JAR. No Maven build is required.
+
+Before publication, the release workflow smoke-tests the runnable ZIP on Linux,
+Windows, Intel macOS, and Apple Silicon macOS with Java 17, launching it without
+Maven.
+
+## Build from source
 
 You need Java 17 or later and Maven.
 

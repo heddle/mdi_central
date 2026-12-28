@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
+First release, with a runnable download.
+
 - Bound states in Coulomb, screened Coulomb, square, infinite, harmonic and
   Woods–Saxon potentials, for ℓ from 0 to 6.
 - The effective potential, the radial wave u, and R or u² on the same r axis.
