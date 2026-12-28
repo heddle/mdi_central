@@ -9,6 +9,8 @@ final class BeamViewInfo extends Info {
                         + "center.",
                 "The circle is the radius of the potential, or its range if it has no edge.",
                 "Whole wave is the beam and what is scattered together. Blue is above zero and orange is below.",
+                "The bar at the top says which color stands for which value. Move the mouse over the picture to read the "
+                        + "wave there, and turn the wheel to come closer.",
                 "Scattered part leaves out the beam, so you see waves that spread out from the center.",
                 "Chance |\u03c8|\u00b2 is where the particles are. It does not change with time.");
         section("What to look for",

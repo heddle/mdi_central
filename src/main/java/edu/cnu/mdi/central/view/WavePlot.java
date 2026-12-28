@@ -83,7 +83,12 @@ class WavePlot extends PlotCanvas {
 
     /** The plot with its axis labels, but no title or toolbar. */
     PlotPanel panel() {
-        PlotPanel panel = new PlotPanel(this, PlotPanel.VERYBARE);
+        return panel(this);
+    }
+
+    /** A plot with its axis labels, but no title or toolbar. */
+    static PlotPanel panel(PlotCanvas plot) {
+        PlotPanel panel = new PlotPanel(plot, PlotPanel.VERYBARE);
         // The empty title would take up a line.
         for (java.awt.Component child : panel.getComponents()) {
             if (child.getBounds() != null

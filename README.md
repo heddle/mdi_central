@@ -80,7 +80,8 @@ mvn compile exec:java
   energy, and the cross section against angle, with the Born approximation if you
   like. Click in the upper plot to choose the energy.
 - **Scattered Wave** is a picture of the beam as it goes past. Press Play to see
-  the waves move, or show only the scattered part or the chance |ψ|².
+  the waves move, or show only the scattered part or the chance |ψ|². Point at it
+  to read the wave there, and turn the wheel to come closer.
 - **Labs** has 29 experiments, from hydrogen and screening to a nucleus, a muonic
   atom, the shapes of orbitals, an atom that gives off light, a resonance,
   Rutherford's experiment, magic numbers, and charmonium.

@@ -269,12 +269,41 @@ public final class DesktopSmoke {
         screenshot("scattered");
         edt(() -> beam.show.setSelectedItem(edu.cnu.mdi.central.model.Scatter.Show.CHANCE));
         check(!beam.play.isEnabled(), "the chance does not move");
+        screenshot("chance");
+        checkBeamPlot();
         edt(() -> bench.tryEnergy(-1));
         screenshot("no-beam");
         check(cross.angles.traces().isEmpty() && cross.numbers.getText().contains("Click"), "no beam");
         edt(() -> view.controls().kind.setSelectedItem(edu.cnu.mdi.central.model.Kind.BOX));
         check(cross.numbers.getText().contains("Nothing gets out"), cross.numbers.getText());
         screenshot("no-way-out");
+    }
+
+    /** Reads the picture with the mouse, and zooms it with the wheel. */
+    private static void checkBeamPlot() throws Exception {
+        BeamPlot plot = beam.plot;
+        edt(() -> {
+            java.awt.Rectangle frame = plot.getActiveBounds();
+            check(Math.abs(frame.width - frame.height) <= 1, "the beam is drawn to scale");
+            int x = frame.x + 3 * frame.width / 4;
+            int y = (int) frame.getCenterY();
+            plot.dispatchEvent(new MouseEvent(plot, MouseEvent.MOUSE_MOVED, 0, 0, x, y, 0, false));
+            check(beam.reading.getText().startsWith("z ") && beam.reading.getText().contains("|\u03c8|\u00b2"),
+                    "reading " + beam.reading.getText());
+            double all = plot.getWorld().width;
+            wheel(plot, -3);
+            check(plot.getWorld().width < 0.9 * all, "zoomed in");
+            check(Math.abs(plot.getWorld().getCenterX()) < 1e-9 * all, "about the center");
+            wheel(plot, 50);
+            check(Math.abs(plot.getWorld().width - all) < 1e-9 * all, "and no further out than before");
+            plot.dispatchEvent(new MouseEvent(plot, MouseEvent.MOUSE_EXITED, 0, 0, -1, y, 0, false));
+            check(beam.reading.getText().isBlank(), "nothing to read");
+        });
+    }
+
+    private static void wheel(java.awt.Component plot, int turns) {
+        plot.dispatchEvent(new java.awt.event.MouseWheelEvent(plot, MouseEvent.MOUSE_WHEEL, 0, 0, 100, 100, 0, false,
+                java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 1, turns));
     }
 
     /** Waits for the curves and the wave. */
