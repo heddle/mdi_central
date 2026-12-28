@@ -7,17 +7,21 @@ import javax.swing.SwingUtilities;
 import edu.cnu.mdi.app.BaseMDIApplication;
 import edu.cnu.mdi.central.view.AveragesView;
 import edu.cnu.mdi.central.view.LevelsView;
+import edu.cnu.mdi.central.view.OrbitalView;
 import edu.cnu.mdi.central.view.RadialView;
+import edu.cnu.mdi.central.view.SliceView;
 import edu.cnu.mdi.desktop.Desktop;
 import edu.cnu.mdi.ui.menu.MenuManager;
 import edu.cnu.mdi.util.PropertyUtils;
 
-/** MDI Central Potentials: bound states of a particle in a potential that depends only on distance. */
+/** MDI Central Potentials: bound states and orbitals of a particle in a potential that depends only on distance. */
 public final class CentralApp extends BaseMDIApplication {
 
     private RadialView radial;
     private LevelsView levels;
     private AveragesView averages;
+    private OrbitalView orbital;
+    private SliceView slice;
 
     public CentralApp(Object... keyVals) {
         super(keyVals);
@@ -28,6 +32,8 @@ public final class CentralApp extends BaseMDIApplication {
         radial = new RadialView();
         levels = radial.createLevelsView();
         averages = radial.createAveragesView();
+        orbital = radial.createOrbitalView();
+        slice = radial.createSliceView();
         JMenu file = MenuManager.getInstance().getFileMenu();
         int place = 0;
         for (JMenuItem item : radial.fileItems()) {
@@ -45,8 +51,13 @@ public final class CentralApp extends BaseMDIApplication {
         int split = (int) (width * 0.62);
         int half = (int) (height * 0.6);
         radial.setBounds(0, 0, split, height);
+        // The two that are behind to start with are the same size, so that nothing shows around the ones in front.
         levels.setBounds(split, 0, width - split, half);
         averages.setBounds(split, half, width - split, height - half);
+        orbital.setBounds(split, 0, width - split, half);
+        slice.setBounds(split, half, width - split, height - half);
+        levels.toFront();
+        averages.toFront();
         radial.toFront();
     }
 

@@ -22,11 +22,13 @@ import com.google.gson.JsonParseException;
  * @param nodes     how many zeros the radial wave of the level shown has, or -1 to show a trial energy
  * @param energy    the energy tried, used if there is no level
  * @param chance    whether to show the chance of each distance under the wave, instead of R
+ * @param orbital   how the state looks in three dimensions, or null if that is not what the study is about
  */
-public record Study(String title, String notes, Potential potential, int l, int nodes, double energy, boolean chance) {
+public record Study(String title, String notes, Potential potential, int l, int nodes, double energy, boolean chance,
+        Orbital orbital) {
 
     public static final int VERSION = 1;
-    public static final int LABS = 10;
+    public static final int LABS = 16;
     /** The number of nodes that stands for a trial energy. */
     public static final int TRIAL = -1;
 
@@ -48,15 +50,19 @@ public record Study(String title, String notes, Potential potential, int l, int 
     }
 
     public Study withPotential(Potential next) {
-        return new Study(title, notes, next, l, nodes, energy, chance);
+        return new Study(title, notes, next, l, nodes, energy, chance, orbital);
     }
 
     public Study showing(int newL, int newNodes, double newEnergy) {
-        return new Study(title, notes, potential, newL, newNodes, newEnergy, chance);
+        return new Study(title, notes, potential, newL, newNodes, newEnergy, chance, orbital);
     }
 
     public Study withChance(boolean show) {
-        return new Study(title, notes, potential, l, nodes, energy, show);
+        return new Study(title, notes, potential, l, nodes, energy, show, orbital);
+    }
+
+    public Study withOrbital(Orbital next) {
+        return new Study(title, notes, potential, l, nodes, energy, chance, next);
     }
 
     /** What a file holds. Fields that are missing stay null. */
@@ -72,6 +78,45 @@ public record Study(String title, String notes, Potential potential, int l, int 
         Integer nodes;
         Double energy;
         Boolean chance;
+        Seen orbital;
+    }
+
+    private static final class Seen {
+        Integer m;
+        Boolean lobes;
+        Double share;
+        Boolean cut;
+        Other mix;
+    }
+
+    private static final class Other {
+        int l;
+        int nodes;
+        int m;
+    }
+
+    private static Seen seen(Orbital orbital) {
+        if (orbital == null) {
+            return null;
+        }
+        Seen seen = new Seen();
+        seen.m = orbital.m();
+        seen.lobes = orbital.lobes();
+        seen.share = orbital.share();
+        seen.cut = orbital.cut() ? true : null;
+        if (orbital.mix() != null) {
+            seen.mix = new Other();
+            seen.mix.l = orbital.mix().l();
+            seen.mix.nodes = orbital.mix().nodes();
+            seen.mix.m = orbital.mix().m();
+        }
+        return seen;
+    }
+
+    private static Orbital orbital(Seen s) {
+        return s == null ? null : new Orbital(s.m == null ? 0 : s.m, !Boolean.FALSE.equals(s.lobes),
+                s.share == null ? Orbital.USUAL.share() : s.share, Boolean.TRUE.equals(s.cut),
+                s.mix == null ? null : new Orbital.Mix(s.mix.l, s.mix.nodes, s.mix.m));
     }
 
     public String toJson() {
@@ -90,6 +135,7 @@ public record Study(String title, String notes, Potential potential, int l, int 
             d.nodes = nodes;
         }
         d.chance = chance ? true : null;
+        d.orbital = seen(orbital);
         return GSON.toJson(d) + "\n";
     }
 
@@ -107,7 +153,8 @@ public record Study(String title, String notes, Potential potential, int l, int 
                     d.values);
             return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""), v,
                     d.l == null ? 0 : d.l, d.nodes != null ? d.nodes : d.energy == null ? 0 : TRIAL,
-                    d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.chance));
+                    d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.chance),
+                    orbital(d.orbital));
         } catch (JsonParseException e) {
             throw new IOException("The file is not valid JSON.", e);
         } catch (IllegalArgumentException e) {

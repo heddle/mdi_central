@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Turning charge",
+  "notes": "1s mixed with 2p again, but now with m = +1. Press Play and look at the x–y plane. The cloud keeps its shape and goes around the z axis, which gives off circularly polarized light. Which way does it turn? Choose m = −1 for the second state and look again. What do you get from m = 0?",
+  "units": "ATOMIC",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 0,
+  "orbital": {
+    "m": 0,
+    "lobes": false,
+    "share": 0.7,
+    "mix": {
+      "l": 1,
+      "nodes": 0,
+      "m": 1
+    }
+  }
+}

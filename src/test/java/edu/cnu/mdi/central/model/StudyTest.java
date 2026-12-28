@@ -67,6 +67,8 @@ class StudyTest {
                 "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[null]}",
                 "{\"version\":1,\"kind\":\"WELL\",\"values\":[1]}",
                 "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"l\":9}",
+                "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"orbital\":{\"share\":2}}",
+                "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"orbital\":{\"mix\":{\"l\":1,\"m\":2}}}",
                 "{\"version\":1,\"kind\":\"WOODS_SAXON\",\"values\":[50,5,9]}" }) {
             IOException e = assertThrows(IOException.class, () -> Study.fromJson(bad), bad);
             assertFalse(e.getMessage().isBlank());
@@ -175,5 +177,86 @@ class StudyTest {
         assertEquals(times, find(muon, "1s").energy() / find(electron, "1s").energy(), 1e-5);
         assertEquals(times, averages(electron, "1s").r() / averages(muon, "1s").r(), 1e-4);
         assertEquals(1, averages(muon, "1s").center() / averages(electron, "1s").center() / Math.pow(times, 3), 1e-5);
+    }
+
+    private static Cloud cloud(int lab) {
+        return cloud(Study.lab(lab), Study.lab(lab).potential());
+    }
+
+    private static Cloud cloud(Study study, Potential v) {
+        Radial r = new Radial(v);
+        Orbital o = study.orbital();
+        RadialWave first = r.state(find(r, study.l(), study.nodes()));
+        Harmonic harmonic = new Harmonic(study.l(), o.m(), o.lobes());
+        return o.mix() == null ? new Cloud(first, harmonic) : new Cloud(first, harmonic,
+                r.state(find(r, o.mix().l(), o.mix().nodes())), new Harmonic(o.mix().l(), o.mix().m(), o.lobes()));
+    }
+
+    private static Level find(Radial r, int l, int nodes) {
+        return r.levels().stream().filter(v -> v.l() == l && v.nodes() == nodes).findFirst().orElseThrow();
+    }
+
+    /** The surfaces of all the labs have to be closed. */
+    @Test
+    void orbitalLabsFit() {
+        for (int i = 11; i <= Study.LABS; i++) {
+            Cloud cloud = cloud(i);
+            Cloud.Moment moment = cloud.cube(40).at(1);
+            assertTrue(moment.closed(moment.edge(Orbital.MOST_SHARE)), "lab " + i);
+        }
+    }
+
+    @Test
+    void lab12PhaseGoesOnceAround() {
+        double[] v = new double[2];
+        Harmonic plus = new Harmonic(1, 1, false);
+        double start = Double.NaN;
+        for (int i = 0; i < 8; i++) {
+            double phi = i * Math.PI / 4;
+            plus.at(Math.cos(phi), Math.sin(phi), 0, v);
+            double phase = Math.atan2(v[1], v[0]);
+            start = i == 0 ? phase : start;
+            assertEquals(0, Math.sin((phase - start - phi) / 2), 1e-12);
+            assertEquals(Math.sqrt(3 / (8 * Math.PI)), Math.hypot(v[0], v[1]), 1e-12);
+        }
+    }
+
+    /** Signs along a line out from the center, and what is left inside a surface that holds little. */
+    @Test
+    void lab13Layers() {
+        Radial r = radial(13);
+        RadialWave w = r.state(find(r, "3s"));
+        int turns = 0;
+        for (double x = 0.1; x < 20; x += 0.1) {
+            turns += w.value(x) * w.value(x + 0.1) < 0 ? 1 : 0;
+        }
+        assertEquals(2, turns);
+        Cloud cloud = cloud(13);
+        Cloud.Moment moment = cloud.cube(96).at(0);
+        double atCenter = w.value(0) / Math.sqrt(4 * Math.PI);
+        assertTrue(moment.edge(0.9) < 0.1 * atCenter);
+        // The outer layer has the most of the chance but is thin, so it is gone first.
+        double outer = 0;
+        for (double x = 7.2; x < 20; x += 0.1) {
+            outer = Math.max(outer, Math.abs(w.value(x)) / Math.sqrt(4 * Math.PI));
+        }
+        assertTrue(moment.edge(0.1) > outer);
+        assertTrue(w.within(0.02) > 0.5);
+    }
+
+    @Test
+    void lab14LightGoesOneWavelengthInAPeriod() {
+        double period = 2 * Math.PI / Math.abs(cloud(14).rate());
+        assertEquals(121.5, 299.792458 * period, 0.1);
+        assertEquals(period, 2 * Math.PI / Math.abs(cloud(15).rate()), 1e-9);
+    }
+
+    @Test
+    void lab16StandsStillUntilScreened() {
+        Study lab = Study.lab(16);
+        assertEquals(0, cloud(16).rate(), 1e-8);
+        double wide = cloud(lab, new Potential(Units.NATURAL, 1, Kind.SCREENED, List.of(1.0, 10.0))).rate();
+        double narrow = cloud(lab, new Potential(Units.NATURAL, 1, Kind.SCREENED, List.of(1.0, 6.0))).rate();
+        assertTrue(wide > 1e-3 && narrow > wide, wide + " " + narrow);
     }
 }

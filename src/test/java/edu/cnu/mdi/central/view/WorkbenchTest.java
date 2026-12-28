@@ -144,6 +144,23 @@ class WorkbenchTest {
     }
 
     @Test
+    void orbitalsFollowTheLevel() {
+        Workbench bench = new Workbench(Study.lab(14));
+        assertEquals("2p", bench.mixed().name(Units.ATOMIC));
+        bench.select(bench.mixed());
+        assertNull(bench.mixed(), "a level cannot be mixed with itself");
+        bench.select(bench.levels(2).get(0));
+        bench.show(bench.orbital().withM(-2));
+        assertEquals(-2, bench.orbital().m());
+        bench.turn(1);
+        assertEquals(-1, bench.orbital().m());
+        assertNull(new Workbench(Study.lab(1)).mixed());
+        Workbench well = new Workbench(Study.lab(5));
+        well.show(Study.lab(14).orbital());
+        assertNull(well.mixed(), "a trial cannot be mixed");
+    }
+
+    @Test
     void levelNames() {
         assertEquals("2p", new Level(1, 0, 0).name(Units.ATOMIC));
         assertEquals("1p", new Level(1, 0, 0).name(Units.NUCLEAR));

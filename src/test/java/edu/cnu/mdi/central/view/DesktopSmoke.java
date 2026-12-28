@@ -27,6 +27,8 @@ public final class DesktopSmoke {
     private static RadialView view;
     private static LevelsView levels;
     private static AveragesView averages;
+    private static OrbitalView orbital;
+    private static SliceView slice;
 
     public static void main(String[] args) {
         // The window toolkit can keep the process alive, so always exit explicitly.
@@ -51,6 +53,10 @@ public final class DesktopSmoke {
                     levels = found;
                 } else if (frame instanceof AveragesView found) {
                     averages = found;
+                } else if (frame instanceof OrbitalView found) {
+                    orbital = found;
+                } else if (frame instanceof SliceView found) {
+                    slice = found;
                 }
             }
         });
@@ -58,6 +64,10 @@ public final class DesktopSmoke {
         for (int i = 1; i <= Study.LABS; i++) {
             Study lab = Study.lab(i);
             edt(() -> view.open("Open Lab", lab));
+            if (lab.orbital() != null) {
+                drawn();
+                check(view.scene().picture().mesh().triangleCount() > 1000, "a surface in lab " + i);
+            }
             screenshot("lab-" + i);
             check(averages.rows.getRowCount() > 0 == (bench.level() != null), "averages of lab " + i);
         }
@@ -96,16 +106,103 @@ public final class DesktopSmoke {
         edt(() -> view.controls().numbers[0].setText("nonsense"));
         edt(() -> view.controls().numbers[0].postActionEvent());
         check(view.controls().problem.getText().contains("not a number"), "a reason is given");
-        for (Info info : new Info[] { new RadialViewInfo(), new LevelsViewInfo(), new AveragesViewInfo() }) {
+        for (Info info : new Info[] { new RadialViewInfo(), new LevelsViewInfo(), new AveragesViewInfo(),
+                new OrbitalViewInfo(), new SliceViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
         edt(() -> view.open("Open Lab", Study.lab(8)));
         edt(() -> bench.edit("Change", v -> v.with(0, 1.0)));
         screenshot("unbound");
         edt(() -> view.open("Open Lab", Study.lab(3)));
+        checkOrbitals();
+        edt(() -> view.open("Open Lab", Study.lab(3)));
         edt(() -> app.setSize(1024, 640));
         settle();
         screenshot("small");
+    }
+
+    private static void checkOrbitals() throws Exception {
+        Workbench bench = view.bench();
+        OrbitalScene scene = view.scene();
+        // Covered, so nothing is worked out until it is seen.
+        check(!scene.settled() || !Sight.of(orbital), "covered");
+        edt(() -> view.open("Open Lab", Study.lab(14)));
+        drawn();
+        OrbitalScene.Picture start = scene.picture();
+        edt(() -> orbital.play.doClick());
+        int pictures = 0;
+        OrbitalScene.Picture last = start;
+        long begin = System.nanoTime();
+        while (System.nanoTime() - begin < 2_500_000_000L) {
+            OrbitalScene.Picture[] now = new OrbitalScene.Picture[1];
+            edt(() -> now[0] = scene.picture());
+            pictures += now[0] != last ? 1 : 0;
+            last = now[0];
+            Thread.sleep(4);
+        }
+        edt(() -> orbital.play.doClick());
+        System.out.println("Pictures a second while playing: " + pictures / 2.5);
+        check(pictures > 20, "it moves, with " + pictures + " pictures");
+        check(!scene.playing() && scene.time() > 0.3, "stopped at " + scene.time());
+        edt(() -> orbital.time.setValue(500));
+        drawn();
+        screenshot("half-way");
+        dragTurns();
+        edt(() -> orbital.kind.setSelectedIndex(1));
+        edt(() -> orbital.mixState.setSelectedIndex(2));
+        check(bench.orbital().mix().m() == 1 && !bench.orbital().lobes(), "definite m " + bench.orbital());
+        edt(() -> slice.plane.setSelectedItem(edu.cnu.mdi.central.model.Cloud.Plane.XY));
+        drawn();
+        screenshot("x-y");
+        edt(() -> orbital.mix.setSelectedIndex(0));
+        check(bench.mixed() == null && !orbital.play.isEnabled(), "nothing to play");
+        edt(() -> bench.tryEnergy(-5));
+        settle();
+        check(scene.picture() == null && orbital.message.getText().contains("Not a level"), "no orbital for a trial");
+        screenshot("no-orbital");
+        edt(() -> slice.plane.setSelectedItem(edu.cnu.mdi.central.model.Cloud.Plane.XZ));
+    }
+
+    /** Dragging the picture must turn it. */
+    private static void dragTurns() throws Exception {
+        Component gl = orbital.getImageComponent();
+        BufferedImage before = picture(gl);
+        drag(gl, gl.getWidth() / 2, gl.getHeight() / 2, 80, 20);
+        settle();
+        check(different(before, picture(gl)) > 1000, "the drag turned it");
+    }
+
+    private static BufferedImage picture(Component part) throws Exception {
+        BufferedImage image = new BufferedImage(part.getWidth(), part.getHeight(), BufferedImage.TYPE_INT_RGB);
+        edt(() -> {
+            Graphics2D g = image.createGraphics();
+            part.paint(g);
+            g.dispose();
+        });
+        return image;
+    }
+
+    private static int different(BufferedImage a, BufferedImage b) {
+        int count = 0;
+        for (int y = 0; y < a.getHeight(); y++) {
+            for (int x = 0; x < a.getWidth(); x++) {
+                count += a.getRGB(x, y) != b.getRGB(x, y) ? 1 : 0;
+            }
+        }
+        return count;
+    }
+
+    /** Waits for the surface. */
+    private static void drawn() throws Exception {
+        for (int i = 0; i < 200; i++) {
+            boolean[] done = new boolean[1];
+            edt(() -> done[0] = view.scene().settled() && view.scene().picture() != null);
+            if (done[0]) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new IllegalStateException("Failed: the orbital was not drawn");
     }
 
     private static void check(boolean condition, String what) {

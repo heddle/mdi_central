@@ -48,6 +48,9 @@ public final class RadialView extends BaseView {
     private final JTextArea notes = new JTextArea(3, 20);
     private LevelsView levelsView;
     private AveragesView averagesView;
+    private OrbitalScene scene;
+    private OrbitalView orbitalView;
+    private SliceView sliceView;
 
     public RadialView() {
         super(PropertyUtils.TITLE, "Potential and Radial Wave",
@@ -146,11 +149,34 @@ public final class RadialView extends BaseView {
         return averagesView;
     }
 
+    /** The state in three dimensions. It follows this view. */
+    public OrbitalView createOrbitalView() {
+        orbitalView = new OrbitalView(bench, scene());
+        return orbitalView;
+    }
+
+    /** A slice through the same state. */
+    public SliceView createSliceView() {
+        sliceView = new SliceView(bench, scene());
+        return sliceView;
+    }
+
+    OrbitalScene scene() {
+        if (scene == null) {
+            scene = new OrbitalScene(bench);
+        }
+        return scene;
+    }
+
     /** Opens a study and brings up the views that go with it. */
     void open(String name, Study study) {
         bench.open(name, study);
         plots.placeBoxesAfresh();
-        for (BaseView view : new BaseView[] { levelsView, averagesView }) {
+        if (scene != null) {
+            scene.rewind();
+        }
+        for (BaseView view : study.orbital() != null ? new BaseView[] { orbitalView, sliceView }
+                : new BaseView[] { levelsView, averagesView }) {
             if (view != null) {
                 view.setVisible(true);
                 view.toFront();
@@ -223,6 +249,9 @@ public final class RadialView extends BaseView {
     @Override
     public void prepareForExit() {
         plots.shutDown();
+        if (scene != null) {
+            scene.shutDown();
+        }
         super.prepareForExit();
     }
 }

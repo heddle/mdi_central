@@ -9,4 +9,7 @@
 - All the levels by angular momentum, showing which ones share an energy.
 - Average energies and distances.
 - Atomic, nuclear and natural units, with any mass.
-- 10 labs, undo and redo, and saving potentials as JSON.
+- Orbitals in three dimensions, as surfaces colored by phase that can be cut
+  open, with lobes or a definite m, and slices through them.
+- Mixtures of two states that move in time.
+- 16 labs, undo and redo, and saving potentials as JSON.

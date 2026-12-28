@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "title": "Shells inside shells",
+  "notes": "The 3s state of hydrogen, cut open. The wavefunction changes sign twice on the way out, so there are three layers. Move Holds down: the outer layers go first. Which parts are left when the surface holds 10%? The wavefunction is largest at the center, but compare u² in the main view to see how little of the chance is there.",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 2,
+  "orbital": {
+    "m": 0,
+    "lobes": true,
+    "share": 0.9,
+    "cut": true
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "A mixture that stands still",
+  "notes": "An equal mixture of 2s and 2p in hydrogen leans to one side and stays there, because both have the same energy. Chemists call it an sp hybrid, and it is ready to make a bond. Play is off, as there is nothing to play. Now change the potential to a screened one: the energies differ, and the mixture swings. Make the range shorter. Does it swing faster or slower?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 1,
+  "orbital": {
+    "m": 0,
+    "lobes": true,
+    "share": 0.8,
+    "mix": {
+      "l": 1,
+      "nodes": 0,
+      "m": 0
+    }
+  }
+}

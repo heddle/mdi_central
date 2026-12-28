@@ -8,6 +8,7 @@ import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.UndoManager;
 
 import edu.cnu.mdi.central.model.Level;
+import edu.cnu.mdi.central.model.Orbital;
 import edu.cnu.mdi.central.model.Potential;
 import edu.cnu.mdi.central.model.Radial;
 import edu.cnu.mdi.central.model.RadialWave;
@@ -88,6 +89,32 @@ final class Workbench {
             study = study.withChance(show);
             changed();
         }
+    }
+
+    /** How the state is shown in three dimensions, with an m that exists. */
+    Orbital orbital() {
+        Orbital o = study.orbital() == null ? Orbital.USUAL : study.orbital();
+        int m = Math.max(-l(), Math.min(l(), o.m()));
+        return m == o.m() ? o : o.withM(m);
+    }
+
+    void show(Orbital orbital) {
+        if (!orbital.equals(orbital())) {
+            study = study.withOrbital(orbital);
+            changed();
+        }
+    }
+
+    /** The level mixed in, or null if there is none or it does not exist in this potential. */
+    Level mixed() {
+        Orbital.Mix mix = orbital().mix();
+        return mix == null || level() == null ? null : levels.stream()
+                .filter(v -> v.l() == mix.l() && v.nodes() == mix.nodes() && v != level()).findFirst().orElse(null);
+    }
+
+    /** The radial wave of any level. */
+    RadialWave wave(Level level) {
+        return radial.state(level);
     }
 
     void select(Level level) {
@@ -274,8 +301,8 @@ final class Workbench {
         }
 
         private void restore(Study state) {
-            // Undoing an edit should not change which plot is shown.
-            study = opened ? state : state.withChance(study.chance());
+            // Undoing an edit should not change how things are shown.
+            study = opened ? state : state.withChance(study.chance()).withOrbital(study.orbital());
             solve();
             changed();
         }

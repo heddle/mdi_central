@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "An atom that shines",
+  "notes": "An equal mixture of 1s and 2p in hydrogen. Press Play. The cloud of charge swings up and down, like the current in an antenna, and that is how the atom gives off light. Read the period below the picture. How far does light travel in that time? Compare it with 121.6 nm, the wavelength of the light from this change. Then mix with 2s instead: does the center of the charge still move?",
+  "units": "ATOMIC",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 0,
+  "orbital": {
+    "m": 0,
+    "lobes": true,
+    "share": 0.7,
+    "mix": {
+      "l": 1,
+      "nodes": 0,
+      "m": 0
+    }
+  }
+}

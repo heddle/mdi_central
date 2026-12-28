@@ -6,7 +6,7 @@
 	<artifactId>mdi_central</artifactId>
 	<version>0.1.0-SNAPSHOT</version>
 	<name>MDI Central Potentials</name>
-	<description>Bound states of a particle in a central potential, built on the MDI framework.</description>
+	<description>Bound states and orbitals of a particle in a central potential, built on the MDI framework.</description>
 	<licenses>
 		<license>
 			<name>MIT License</name>
@@ -26,6 +26,8 @@
 		<maven.compiler.target>17</maven.compiler.target>
 		<exec.mainClass>edu.cnu.mdi.central.CentralApp</exec.mainClass>
 		<mdi.version>1.4.1</mdi.version>
+		<!-- Needs Surface3D, which is not in a release yet. -->
+		<mdi3d.version>1.0.6-SNAPSHOT</mdi3d.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -37,6 +39,11 @@
 			<groupId>io.github.heddle</groupId>
 			<artifactId>mdi</artifactId>
 			<version>${mdi.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.github.heddle</groupId>
+			<artifactId>mdi-3d</artifactId>
+			<version>${mdi3d.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.junit.jupiter</groupId>

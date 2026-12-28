@@ -2,7 +2,12 @@
 
 Solves the Schrödinger equation for a particle whose potential energy depends
 only on its distance from the center, as in an atom or a nucleus. Built on
-[MDI](https://github.com/heddle/mdi).
+[MDI](https://github.com/heddle/mdi) and
+[MDI 3D](https://github.com/heddle/mdi-3D).
+
+![A 3d orbital of hydrogen, with a slice through it](docs/orbital.png)
+
+![A mixture of 1s and 2p, half a period after the start](docs/mixture.png)
 
 ![The 3d state of hydrogen, with its effective potential, levels and averages](docs/barrier.png)
 
@@ -10,7 +15,14 @@ only on its distance from the center, as in an atom or a nucleus. Built on
 
 ## Build and run
 
-You need Java 17 or later and Maven.
+You need Java 17 or later and Maven. For now it also needs MDI 3D 1.0.6-SNAPSHOT,
+which is not released yet, so build that first:
+
+```bash
+git clone -b develop https://github.com/heddle/mdi-3D.git && (cd mdi-3D && mvn install -DskipTests -P '!release')
+```
+
+Then:
 
 ```bash
 mvn compile exec:java
@@ -31,8 +43,14 @@ mvn compile exec:java
 - **Levels** shows every level by ℓ, and which ones share an energy.
 - **Averages** gives the energies ⟨V⟩ and ⟨T⟩, with the kinetic energy split into
   moving in and out and going around, and the usual distances.
-- **Labs** has 10 experiments, from hydrogen and screening to a nucleus and a
-  muonic atom.
+- **Orbital** shows the state in three dimensions: a surface that holds a chosen
+  share of the chance, colored by the phase of the wave. Choose the lobes that
+  chemists draw or states with a definite m, and cut it open to see inside.
+- **Slice** shows the same state in a plane through the center.
+- **Mixtures move.** Mix two levels and press Play. The cloud swings or turns
+  with the period of the light that goes with the two levels.
+- **Labs** has 16 experiments, from hydrogen and screening to a nucleus, a muonic
+  atom, the shapes of orbitals and an atom that gives off light.
 - Units are eV and nm, MeV and fm, or ħ = m = e = 1, with any mass.
 - Press the **i** button on a view for a page about it. Right-click a plot to
   save a picture.
@@ -44,7 +62,8 @@ fm. There they are named as in nuclear physics, with nodes + 1.
 
 **File > Save Potential** keeps yours as JSON. These fields can be added in a
 text editor: `title`, `notes`, `l`, `nodes` for the level to start at, or `energy`
-for a trial, and `chance`, which is `true` to show u² in the bottom plot.
+for a trial, `chance`, which is `true` to show u² in the bottom plot, and
+`orbital`, which opens Orbital and Slice. Labs 11 to 16 show what can go in it.
 
 ## How it works
 
@@ -58,6 +77,11 @@ inside the potential to millions of times its size.
   the number of levels below it, and each level is found by halving an interval
   on that count.
 - **A state is built from both ends** and joined at the outer turning point.
+- **An orbital** is worked out on a cube of 128 points a side, or 64 if it moves, and
+  `IsoSurface` in MDI 3D finds the surface. The value of the wave there comes from
+  adding up the chance from the highest value down.
+- **A mixture** has no time steps. Its two parts are worked out once, and only the
+  phase between them changes.
 - Levels are found for ℓ up to 6. Any that are left out lie above all of those shown.
 
 ## Test
@@ -68,7 +92,8 @@ mvn verify
 
 Energies, averages and waves are checked against exact results for hydrogen, the
 oscillator and both square wells, against published levels for the screened
-potential, and against a separate grid method for random Woods–Saxon wells. Each
+potential, and against a separate grid method for random Woods–Saxon wells. Harmonics are
+checked to be orthonormal, and the swing of 1s + 2p against its exact value. Each
 lab is checked to do what its notes say.
 
 The desktop check needs a display. It uses mouse events and saves screenshots in

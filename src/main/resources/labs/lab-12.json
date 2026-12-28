@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "Going around the axis",
+  "notes": "A 2p state with m = +1. The surface is a ring, the same all the way around, but the color goes once through every phase. Choose m = 0 and m = −1. Which has no change of phase around the z axis? Then choose Lobes: px and py are sums of m = +1 and m = −1. Look at the x–y plane in Slice each time.",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 1,
+  "nodes": 0,
+  "orbital": {
+    "m": 1,
+    "lobes": false,
+    "share": 0.8
+  }
+}

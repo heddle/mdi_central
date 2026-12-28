@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "The shapes of orbitals",
+  "notes": "A 3d state of hydrogen in three dimensions. Drag it to turn it. The electron is inside the surface 80% of the time. Try all five d states in the list beside Lobes: four have the same shape and differ only in direction, and dz² looks different. Now set ℓ to 1 for the p states. Change the potential to an oscillator: what changes, and what stays the same?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 2,
+  "nodes": 0,
+  "orbital": {
+    "m": 1,
+    "lobes": true,
+    "share": 0.8
+  }
+}
