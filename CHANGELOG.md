@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-28
+
+### Added
+
+- Scattered Wave has a color scale, shows the value of the wave under the mouse,
+  and comes closer when you turn the wheel.
+
+### Changed
+
+- Scattered Wave is drawn by sPlot, like the other plots. This needs MDI 1.5.0.
+
 ## [0.1.0] - 2026-12-28
 
 First release, with a runnable download.
