@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "Screening",
+  "notes": "The same attraction, but it now dies away with distance, as it does behind the other electrons of an atom. In Levels, 2s and 2p no longer agree. Which is lower? Use the bottom plot to see which of them gets closer to the center, where the screening matters least. Move the range λ from large to small: the levels vanish one by one. Which are the last two to go?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "SCREENED",
+  "values": [
+    1.0,
+    10.0
+  ],
+  "l": 0,
+  "nodes": 1,
+  "chance": true
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "title": "Find a level by hand",
+  "notes": "No level is chosen here. The orange wave starts well at the center, but it runs away far out. Drag the energy line in the top plot, and look for an energy where it turns around and runs the other way. In between is a level. Get as close as you can, then press Nearest level. How many levels can you find with ℓ = 1?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "WELL",
+  "values": [
+    25.0,
+    1.0
+  ],
+  "l": 1,
+  "energy": -20.0
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "Barely bound",
+  "notes": "In one dimension any well holds a level. In three dimensions a shallow one holds nothing. This one is just deep enough. How much of the time is the particle outside the well? Now lower the depth a little at a time: the level comes up to zero, the wave spreads out without limit, and then there is no level. Find the depth where that happens and compare it with π²/8.",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "WELL",
+  "values": [
+    1.4,
+    1.0
+  ],
+  "l": 0,
+  "nodes": 0,
+  "chance": true
+}

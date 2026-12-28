@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "A nucleus",
+  "notes": "A well with a soft edge, about right for a neutron in a nucleus of 60 particles. Levels are now named as in nuclear physics, so the lowest p level is 1p. Compare the order with an oscillator, where 1d and 2s agree: which is lower here? Turn on Even spacing. Then make the edge sharper or softer and see how far apart they are.",
+  "units": "NUCLEAR",
+  "mass": 1,
+  "kind": "WOODS_SAXON",
+  "values": [
+    50.0,
+    4.9,
+    0.65
+  ],
+  "l": 2,
+  "nodes": 0
+}

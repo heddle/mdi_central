@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "title": "Same energy, different states",
+  "notes": "2s and 2p in hydrogen. In Levels, click each in turn. Their waves are quite different, but the energies agree. Try 3s, 3p and 3d. How many states share the energy when n is 2, 3 and 4? Turn on Even spacing to see the pattern, and guess the rule for any n.",
+  "units": "ATOMIC",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 1
+}

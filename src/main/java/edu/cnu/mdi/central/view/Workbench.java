@@ -1,0 +1,283 @@
+package edu.cnu.mdi.central.view;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.UnaryOperator;
+
+import javax.swing.undo.AbstractUndoableEdit;
+import javax.swing.undo.UndoManager;
+
+import edu.cnu.mdi.central.model.Level;
+import edu.cnu.mdi.central.model.Potential;
+import edu.cnu.mdi.central.model.Radial;
+import edu.cnu.mdi.central.model.RadialWave;
+import edu.cnu.mdi.central.model.Study;
+
+/** The potential being studied, its levels, and which one is shown. The views all follow this. */
+final class Workbench {
+
+    private final List<Runnable> listeners = new ArrayList<>();
+    private final UndoManager undo = new UndoManager();
+
+    private Study study;
+    private Radial radial;
+    private List<Level> levels = List.of();
+    private RadialWave wave;
+    /** What a drag started from, or null when nothing is being dragged. */
+    private Study dragged;
+
+    Workbench(Study start) {
+        study = start;
+        solve();
+    }
+
+    void addListener(Runnable listener) {
+        listeners.add(listener);
+    }
+
+    private void changed() {
+        listeners.forEach(Runnable::run);
+    }
+
+    Study study() {
+        return study;
+    }
+
+    Potential potential() {
+        return study.potential();
+    }
+
+    /** All the levels found, lowest first. */
+    List<Level> levels() {
+        return levels;
+    }
+
+    /** The levels with one angular momentum, lowest first. */
+    List<Level> levels(int l) {
+        return levels.stream().filter(v -> v.l() == l).toList();
+    }
+
+    int l() {
+        return study.l();
+    }
+
+    /** The level shown, or null for a trial energy. */
+    Level level() {
+        return levels.stream().filter(v -> v.l() == l() && v.nodes() == study.nodes()).findFirst().orElse(null);
+    }
+
+    double energy() {
+        return wave.energy();
+    }
+
+    /** The bound state or the trial shown. */
+    RadialWave wave() {
+        return wave;
+    }
+
+    boolean dragging() {
+        return dragged != null;
+    }
+
+    boolean chance() {
+        return study.chance();
+    }
+
+    void showChance(boolean show) {
+        if (show != chance()) {
+            study = study.withChance(show);
+            changed();
+        }
+    }
+
+    void select(Level level) {
+        if (levels.contains(level) && level != level()) {
+            show(level.l(), level.nodes(), 0);
+        }
+    }
+
+    /** Changes the angular momentum, keeping the number of nodes if there is such a level. */
+    void turn(int l) {
+        if (l != l() && l >= 0 && l <= Radial.MOST_L) {
+            show(l, study.nodes(), study.nodes() == Study.TRIAL ? study.energy() : energy());
+        }
+    }
+
+    /** Shows the solution at any energy, brought into range if it is outside. */
+    void tryEnergy(double energy) {
+        if (Double.isFinite(energy)) {
+            show(l(), Study.TRIAL, energy);
+        }
+    }
+
+    void nearestLevel() {
+        levels(l()).stream()
+                .min(java.util.Comparator.comparingDouble(v -> Math.abs(v.energy() - energy()))).ifPresent(this::select);
+    }
+
+    /** The next level above (1) or below (-1) the energy shown, with the same angular momentum, or null. */
+    Level next(int way) {
+        Level now = level();
+        Level found = null;
+        for (Level v : levels(l())) {
+            if (now != null ? v.nodes() == now.nodes() + way
+                    : way > 0 ? found == null && v.energy() > energy() : v.energy() < energy()) {
+                found = v;
+            }
+        }
+        return found;
+    }
+
+    private void show(int l, int nodes, double energy) {
+        study = study.showing(l, nodes, energy);
+        look();
+        changed();
+    }
+
+    /**
+     * Changes the potential.
+     *
+     * @throws IllegalArgumentException with the reason, if the result is not allowed
+     */
+    void edit(String name, UnaryOperator<Potential> change) {
+        Potential next = change.apply(potential());
+        if (next.equals(potential())) {
+            return;
+        }
+        Study before = study;
+        study = study.withPotential(next);
+        solve();
+        if (dragged == null) {
+            undo.addEdit(new Change(name, before, study, false));
+        }
+        changed();
+    }
+
+    /** Puts another study in place of this one. */
+    void open(String name, Study next) {
+        Study before = study;
+        study = next;
+        dragged = null;
+        solve();
+        undo.addEdit(new Change(name, before, study, true));
+        changed();
+    }
+
+    /** From here to the end of the drag there is only one change to undo, and the axes keep still. */
+    void beginDrag() {
+        dragged = study;
+    }
+
+    void endDrag(String name) {
+        Study before = dragged;
+        dragged = null;
+        if (before != null) {
+            if (!before.potential().equals(study.potential())) {
+                undo.addEdit(new Change(name, before, study, false));
+            }
+            changed();
+        }
+    }
+
+    boolean canUndo() {
+        return undo.canUndo();
+    }
+
+    boolean canRedo() {
+        return undo.canRedo();
+    }
+
+    void undo() {
+        if (undo.canUndo()) {
+            undo.undo();
+        }
+    }
+
+    void redo() {
+        if (undo.canRedo()) {
+            undo.redo();
+        }
+    }
+
+    private void solve() {
+        radial = new Radial(potential());
+        levels = radial.levels();
+        look();
+    }
+
+    /** Works out the wave, first moving to a level or an energy that exists if need be. */
+    private void look() {
+        List<Level> mine = levels(l());
+        if (study.nodes() != Study.TRIAL && !mine.isEmpty()) {
+            Level level = mine.get(Math.min(study.nodes(), mine.size() - 1));
+            study = study.showing(l(), level.nodes(), 0);
+            wave = radial.state(level);
+            return;
+        }
+        double low = leastEnergy();
+        double energy = study.nodes() == Study.TRIAL ? study.energy() : 0.02 * low;
+        energy = Math.max(low, Math.min(mostEnergy(), energy));
+        study = study.showing(l(), Study.TRIAL, energy);
+        wave = radial.trial(l(), energy);
+    }
+
+    /** The lowest energy that can be tried. */
+    double leastEnergy() {
+        Potential v = potential();
+        return switch (v.kind()) {
+            case COULOMB, SCREENED -> -4 * v.values().get(0) * v.units().coulomb() / (2 * v.size());
+            case WELL, WOODS_SAXON -> -1.1 * v.values().get(0);
+            case BOX -> 0;
+            case OSCILLATOR -> 0;
+        };
+    }
+
+    /** The highest energy that can be tried. Above it the particle would get away. */
+    double mostEnergy() {
+        if (potential().confines()) {
+            return 1.1 * levels.get(levels.size() - 1).energy();
+        }
+        return 1e-6 * leastEnergy();
+    }
+
+    private final class Change extends AbstractUndoableEdit {
+
+        private static final long serialVersionUID = 1L;
+        private final String name;
+        private final transient Study before;
+        private final transient Study after;
+        /** Whether this put another study in place of the one before. */
+        private final boolean opened;
+
+        Change(String name, Study before, Study after, boolean opened) {
+            this.name = name;
+            this.before = before;
+            this.after = after;
+            this.opened = opened;
+        }
+
+        @Override
+        public String getPresentationName() {
+            return name;
+        }
+
+        @Override
+        public void undo() {
+            super.undo();
+            restore(before);
+        }
+
+        @Override
+        public void redo() {
+            super.redo();
+            restore(after);
+        }
+
+        private void restore(Study state) {
+            // Undoing an edit should not change which plot is shown.
+            study = opened ? state : state.withChance(study.chance());
+            solve();
+            changed();
+        }
+    }
+}

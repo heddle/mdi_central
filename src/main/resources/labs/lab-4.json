@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "title": "The centrifugal barrier",
+  "notes": "The 3d state of hydrogen. The dashed line is V, and the solid one adds the energy of going around. Change ℓ to 1 and then 0, keeping n = 3, by clicking 3p and 3s in Levels. As ℓ goes down the barrier comes in and then vanishes. Which state is found closest to the center, and which has the largest average distance? What does Averages say about the two kinetic energies?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 2,
+  "nodes": 0,
+  "chance": true
+}

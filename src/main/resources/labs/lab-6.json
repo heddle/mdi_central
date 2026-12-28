@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "title": "An infinite well",
+  "notes": "The particle is free inside a sphere and cannot leave it. In Levels, which comes first, 2s or 3d? In hydrogen those would be n = 2 and n = 3. For ℓ = 0 the energies go as 1, 4 and 9, as in a box in one dimension. Why? Look at u in the middle plot. Halve the radius: what happens to every energy?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "BOX",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 1
+}

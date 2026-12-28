@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "title": "The oscillator's shells",
+  "notes": "In a bowl the levels are evenly spaced, and every second column lines up. Click 2s in Levels: which level shares its energy, and how many states are there in all? Count the states with spin in each shell and add them up from the bottom: 2, 8, 20, 40. The first three are magic numbers of nuclei. In Averages, compare ⟨V⟩ with E.",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "OSCILLATOR",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 1
+}

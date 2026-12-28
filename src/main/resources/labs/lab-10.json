@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "title": "A muon instead of an electron",
+  "notes": "A muon is like an electron with 207 times the mass. Bound to a proton, its reduced mass is 186 electron masses. How much smaller is the atom than hydrogen, and how much stronger is it bound? Set the mass to 1 to compare. The energies go as the mass and the sizes as one over it. What does Averages say about the chance per volume at the center?",
+  "units": "ATOMIC",
+  "mass": 185.84,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 0,
+  "chance": true
+}

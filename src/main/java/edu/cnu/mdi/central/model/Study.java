@@ -1,0 +1,141 @@
+package edu.cnu.mdi.central.model;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+/**
+ * A potential with what is being looked at in it, as saved in a file.
+ *
+ * @param title     its name, or empty
+ * @param notes     what to do with it, or empty
+ * @param potential the potential
+ * @param l         the angular momentum
+ * @param nodes     how many zeros the radial wave of the level shown has, or -1 to show a trial energy
+ * @param energy    the energy tried, used if there is no level
+ * @param chance    whether to show the chance of each distance under the wave, instead of R
+ */
+public record Study(String title, String notes, Potential potential, int l, int nodes, double energy, boolean chance) {
+
+    public static final int VERSION = 1;
+    public static final int LABS = 10;
+    /** The number of nodes that stands for a trial energy. */
+    public static final int TRIAL = -1;
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    public Study {
+        Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(notes, "notes");
+        Objects.requireNonNull(potential, "potential");
+        if (l < 0 || l > Radial.MOST_L) {
+            throw new IllegalArgumentException("The angular momentum must be from 0 to " + Radial.MOST_L + ".");
+        }
+        if (nodes < TRIAL || nodes > 100) {
+            throw new IllegalArgumentException("The number of nodes must be from 0 to 100.");
+        }
+        if (!Double.isFinite(energy)) {
+            throw new IllegalArgumentException("The energy is not a sensible number.");
+        }
+    }
+
+    public Study withPotential(Potential next) {
+        return new Study(title, notes, next, l, nodes, energy, chance);
+    }
+
+    public Study showing(int newL, int newNodes, double newEnergy) {
+        return new Study(title, notes, potential, newL, newNodes, newEnergy, chance);
+    }
+
+    public Study withChance(boolean show) {
+        return new Study(title, notes, potential, l, nodes, energy, show);
+    }
+
+    /** What a file holds. Fields that are missing stay null. */
+    private static final class Data {
+        Integer version;
+        String title;
+        String notes;
+        Units units;
+        Double mass;
+        Kind kind;
+        List<Double> values;
+        Integer l;
+        Integer nodes;
+        Double energy;
+        Boolean chance;
+    }
+
+    public String toJson() {
+        Data d = new Data();
+        d.version = VERSION;
+        d.title = title;
+        d.notes = notes;
+        d.units = potential.units();
+        d.mass = potential.mass();
+        d.kind = potential.kind();
+        d.values = potential.values();
+        d.l = l;
+        if (nodes == TRIAL) {
+            d.energy = energy;
+        } else {
+            d.nodes = nodes;
+        }
+        d.chance = chance ? true : null;
+        return GSON.toJson(d) + "\n";
+    }
+
+    /** Reads a study, giving the reason in the exception if it cannot. */
+    public static Study fromJson(String json) throws IOException {
+        try {
+            Data d = GSON.fromJson(json, Data.class);
+            if (d == null || d.version == null) {
+                throw new IOException("This is not a saved potential.");
+            }
+            if (d.version != VERSION) {
+                throw new IOException("This was saved by a newer version of the program.");
+            }
+            Potential v = new Potential(d.units == null ? Units.NATURAL : d.units, d.mass == null ? 1 : d.mass, d.kind,
+                    d.values);
+            return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""), v,
+                    d.l == null ? 0 : d.l, d.nodes != null ? d.nodes : d.energy == null ? 0 : TRIAL,
+                    d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.chance));
+        } catch (JsonParseException e) {
+            throw new IOException("The file is not valid JSON.", e);
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    public static Study read(Path file) throws IOException {
+        if (Files.size(file) > 1_000_000) {
+            throw new IOException("This is not a saved potential.");
+        }
+        return fromJson(Files.readString(file));
+    }
+
+    public void write(Path file) throws IOException {
+        Files.writeString(file, toJson());
+    }
+
+    /** One of the labs that come with the program, counting from 1. */
+    public static Study lab(int number) {
+        String name = "/labs/lab-" + number + ".json";
+        try (InputStream in = Study.class.getResourceAsStream(name)) {
+            if (in == null) {
+                throw new IllegalStateException(name + " is missing");
+            }
+            return fromJson(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException(name + ": " + e.getMessage(), e);
+        }
+    }
+}

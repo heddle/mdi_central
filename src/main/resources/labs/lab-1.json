@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "title": "Hydrogen",
+  "notes": "The electron in hydrogen, in its lowest state. The bottom plot shows the chance of finding it at each distance. Where is it most likely to be? Compare that with the average distance in Averages, and say why the two differ. Then set Bottom plot to Wave R: R is largest at the center, so why is the electron hardly ever found there?",
+  "units": "ATOMIC",
+  "mass": 1,
+  "kind": "COULOMB",
+  "values": [
+    1.0
+  ],
+  "l": 0,
+  "nodes": 0,
+  "chance": true
+}
