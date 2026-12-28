@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "Pulled in by a phase",
+  "notes": "A beam meets a well. In the middle plot the green wave runs ahead of the dashed one, which has no potential: the pull draws it in. Far out the only difference is a shift. Drag the energy up and watch the shift δ get smaller. At zero energy, δ/π for each ℓ is the number of levels bound there. Check that against Levels. Then tick Pushes away. Which way does the wave move now?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "WELL",
+  "values": [
+    25.0,
+    1.0
+  ],
+  "l": 0,
+  "energy": 4.0,
+  "scatter": {
+    "top": 60,
+    "curve": "SHIFTS"
+  }
+}

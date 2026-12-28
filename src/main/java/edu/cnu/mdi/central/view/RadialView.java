@@ -51,6 +51,8 @@ public final class RadialView extends BaseView {
     private OrbitalScene scene;
     private OrbitalView orbitalView;
     private SliceView sliceView;
+    private CrossView crossView;
+    private BeamView beamView;
 
     public RadialView() {
         super(PropertyUtils.TITLE, "Potential and Radial Wave",
@@ -161,6 +163,18 @@ public final class RadialView extends BaseView {
         return sliceView;
     }
 
+    /** Cross sections and phase shifts. It follows this view. */
+    public CrossView createCrossView() {
+        crossView = new CrossView(bench);
+        return crossView;
+    }
+
+    /** The wave of a beam. It follows this view. */
+    public BeamView createBeamView() {
+        beamView = new BeamView(bench);
+        return beamView;
+    }
+
     OrbitalScene scene() {
         if (scene == null) {
             scene = new OrbitalScene(bench);
@@ -172,10 +186,14 @@ public final class RadialView extends BaseView {
     void open(String name, Study study) {
         bench.open(name, study);
         plots.placeBoxesAfresh();
+        if (crossView != null) {
+            crossView.placeBoxesAfresh();
+        }
         if (scene != null) {
             scene.rewind();
         }
-        for (BaseView view : study.orbital() != null ? new BaseView[] { orbitalView, sliceView }
+        for (BaseView view : study.scatter() != null ? new BaseView[] { crossView, beamView }
+                : study.orbital() != null ? new BaseView[] { orbitalView, sliceView }
                 : new BaseView[] { levelsView, averagesView }) {
             if (view != null) {
                 view.setVisible(true);

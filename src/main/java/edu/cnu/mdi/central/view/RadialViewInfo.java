@@ -21,6 +21,12 @@ final class RadialViewInfo extends Info {
                 "Mass is the reduced mass if the center is free to move.",
                 "Undo with " + MENU_KEY + "+Z and redo with " + MENU_KEY + "+Shift+Z. File > Save Potential keeps "
                         + "your own.");
+        section("Scattering",
+                "Above zero energy the particle gets away. Drag the energy line there, or type an energy, and open Cross "
+                        + "Sections and Scattered Wave from the Views menu.",
+                "The wave is then green. The dashed line is the wave without the potential. Far out the two differ only by a "
+                        + "shift, and that is all a detector far away can learn.",
+                "Pushes away turns a Coulomb potential or a well upside down.");
         section("Names of levels",
                 "The letter gives \u2113: s, p, d, f, g, h, i for 0 to 6. The number of nodes is how often R crosses zero.",
                 "With eV or natural units, the number in front is n = nodes + \u2113 + 1, as in atomic physics. With MeV it is "

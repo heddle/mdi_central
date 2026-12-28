@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "The size of a nucleus",
+  "notes": "A 50 MeV neutron meets a nucleus as large as lead. The lower plot has a strong peak straight ahead and then a row of dips, like light going around a small disk. The dips are about 180°/kR apart, and that is one way to measure the size of a nucleus. Make the radius smaller. What happens to the width of the peak? A real nucleus also absorbs neutrons, and this one does not.",
+  "units": "NUCLEAR",
+  "mass": 1,
+  "kind": "WOODS_SAXON",
+  "values": [
+    45.0,
+    7.4,
+    0.65
+  ],
+  "l": 0,
+  "energy": 50.0,
+  "scatter": {
+    "top": 100
+  }
+}

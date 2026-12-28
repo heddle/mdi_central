@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "title": "A resonance",
+  "notes": "No level with ℓ = 3 is bound in this well, but one nearly is. At an energy of about 1.07 the wave leaks in through the centrifugal barrier and stays a while. Drag the energy across the peak and watch the wave inside grow. Then show Phase shift: δ climbs through half of π there. Make the well a little deeper. The peak gets narrower and moves down, until the level is bound.",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "WELL",
+  "values": [
+    15.0,
+    1.0
+  ],
+  "l": 3,
+  "energy": 1.07,
+  "scatter": {
+    "top": 4
+  }
+}

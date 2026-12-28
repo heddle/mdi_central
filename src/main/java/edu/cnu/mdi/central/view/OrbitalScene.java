@@ -109,8 +109,8 @@ final class OrbitalScene {
             mixed = null;
         } else {
             Level partner = bench.mixed();
-            if (wave != bench.wave() || partner != mixed) {
-                wave = bench.wave();
+            if (wave != bench.state() || partner != mixed) {
+                wave = bench.state();
                 mixed = partner;
                 other = partner == null ? null : bench.wave(partner);
             }

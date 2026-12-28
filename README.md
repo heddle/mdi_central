@@ -13,6 +13,10 @@ only on its distance from the center, as in an atom or a nucleus. Built on
 
 ![The levels of a neutron in a nucleus](docs/nucleus.png)
 
+![A beam meets a hard ball and leaves a shadow](docs/beam.png)
+
+![A resonance, where the wave stays inside the barrier for a while](docs/resonance.png)
+
 ## Build and run
 
 You need Java 17 or later and Maven. For now it also needs MDI 3D 1.0.6-SNAPSHOT,
@@ -32,7 +36,8 @@ mvn compile exec:java
 
 - **Potentials**: Coulomb, screened Coulomb, a spherical well, an infinite one, a
   harmonic oscillator, and the Woods–Saxon well of nuclear physics. Move the
-  sliders and everything follows.
+  sliders and everything follows. **Pushes away** turns a Coulomb potential or a
+  well upside down.
 - **The effective potential** adds the energy of going around, so you can see
   the centrifugal barrier grow with ℓ.
 - **The radial wave** u = rR is in the middle plot. Below it is either R or the
@@ -49,8 +54,17 @@ mvn compile exec:java
 - **Slice** shows the same state in a plane through the center.
 - **Mixtures move.** Mix two levels and press Play. The cloud swings or turns
   with the period of the light that goes with the two levels.
-- **Labs** has 16 experiments, from hydrogen and screening to a nucleus, a muonic
-  atom, the shapes of orbitals and an atom that gives off light.
+- **Scattering** starts when you drag the energy above zero. The radial wave is
+  then drawn against the wave without the potential, and the two differ only by a
+  phase shift far out.
+- **Cross Sections** shows the total cross section or the phase shifts against
+  energy, and the cross section against angle, with the Born approximation if you
+  like. Click in the upper plot to choose the energy.
+- **Scattered Wave** is a picture of the beam as it goes past. Press Play to see
+  the waves move, or show only the scattered part or the chance |ψ|².
+- **Labs** has 24 experiments, from hydrogen and screening to a nucleus, a muonic
+  atom, the shapes of orbitals, an atom that gives off light, a resonance, and
+  Rutherford's experiment.
 - Units are eV and nm, MeV and fm, or ħ = m = e = 1, with any mass.
 - Press the **i** button on a view for a page about it. Right-click a plot to
   save a picture.
@@ -64,6 +78,7 @@ fm. There they are named as in nuclear physics, with nodes + 1.
 text editor: `title`, `notes`, `l`, `nodes` for the level to start at, or `energy`
 for a trial, `chance`, which is `true` to show u² in the bottom plot, and
 `orbital`, which opens Orbital and Slice. Labs 11 to 16 show what can go in it.
+`scatter` opens Cross Sections and Scattered Wave, as in labs 17 to 24.
 
 ## How it works
 
@@ -82,6 +97,15 @@ inside the potential to millions of times its size.
   adding up the chance from the highest value down.
 - **A mixture** has no time steps. Its two parts are worked out once, and only the
   phase between them changes.
+- **Phase shifts** come from the same steps, matched to the free waves where the
+  potential is over. The error that the steps make without a potential is taken
+  off. The number of zeros tells how many times π is in each shift, so they obey
+  Levinson's theorem.
+- **No resonance is missed** in the plots, because more energies are put in
+  wherever a shift changes quickly.
+- **A Coulomb potential** is never over, so its shifts and its cross section come
+  from the exact formulas.
+- As many ℓ are added up as matter, up to 300. That sets the highest energy.
 - Levels are found for ℓ up to 6. Any that are left out lie above all of those shown.
 
 ## Test
@@ -93,7 +117,9 @@ mvn verify
 Energies, averages and waves are checked against exact results for hydrogen, the
 oscillator and both square wells, against published levels for the screened
 potential, and against a separate grid method for random Woods–Saxon wells. Harmonics are
-checked to be orthonormal, and the swing of 1s + 2p against its exact value. Each
+checked to be orthonormal, and the swing of 1s + 2p against its exact value. Phase shifts are checked
+against the exact square well and hard ball, Numerov's method, Levinson's theorem,
+the optical theorem and the Born limit. Each
 lab is checked to do what its notes say.
 
 The desktop check needs a display. It uses mouse events and saves screenshots in

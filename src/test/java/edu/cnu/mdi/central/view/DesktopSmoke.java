@@ -29,8 +29,14 @@ public final class DesktopSmoke {
     private static AveragesView averages;
     private static OrbitalView orbital;
     private static SliceView slice;
+    private static CrossView cross;
+    private static BeamView beam;
 
     public static void main(String[] args) {
+        // Draw in memory and send each picture to the screen once. When a Mac is slow to show pictures, waiting for it
+        // at every step of a drawing makes this take minutes. This has to be set before anything uses Swing.
+        System.setProperty("swing.volatileImageBufferEnabled", "false");
+        System.setProperty("swing.bufferPerWindow", "false");
         // The window toolkit can keep the process alive, so always exit explicitly.
         try {
             run();
@@ -57,6 +63,10 @@ public final class DesktopSmoke {
                     orbital = found;
                 } else if (frame instanceof SliceView found) {
                     slice = found;
+                } else if (frame instanceof CrossView found) {
+                    cross = found;
+                } else if (frame instanceof BeamView found) {
+                    beam = found;
                 }
             }
         });
@@ -67,6 +77,9 @@ public final class DesktopSmoke {
             if (lab.orbital() != null) {
                 drawn();
                 check(view.scene().picture().mesh().triangleCount() > 1000, "a surface in lab " + i);
+            }
+            if (lab.scatter() != null) {
+                worked();
             }
             screenshot("lab-" + i);
             check(averages.rows.getRowCount() > 0 == (bench.level() != null), "averages of lab " + i);
@@ -107,7 +120,7 @@ public final class DesktopSmoke {
         edt(() -> view.controls().numbers[0].postActionEvent());
         check(view.controls().problem.getText().contains("not a number"), "a reason is given");
         for (Info info : new Info[] { new RadialViewInfo(), new LevelsViewInfo(), new AveragesViewInfo(),
-                new OrbitalViewInfo(), new SliceViewInfo() }) {
+                new OrbitalViewInfo(), new SliceViewInfo(), new CrossViewInfo(), new BeamViewInfo() }) {
             check(info.getAsHTML().length() > 500, "information");
         }
         edt(() -> view.open("Open Lab", Study.lab(8)));
@@ -115,6 +128,7 @@ public final class DesktopSmoke {
         screenshot("unbound");
         edt(() -> view.open("Open Lab", Study.lab(3)));
         checkOrbitals();
+        checkScattering();
         edt(() -> view.open("Open Lab", Study.lab(3)));
         edt(() -> app.setSize(1024, 640));
         settle();
@@ -142,8 +156,9 @@ public final class DesktopSmoke {
         }
         edt(() -> orbital.play.doClick());
         System.out.println("Pictures a second while playing: " + pictures / 2.5);
-        check(pictures > 20, "it moves, with " + pictures + " pictures");
-        check(!scene.playing() && scene.time() > 0.3, "stopped at " + scene.time());
+        // How fast depends on what else the computer is doing, so only that it moves is checked.
+        check(pictures > 3, "it moves, with " + pictures + " pictures");
+        check(!scene.playing() && scene.time() > 0.1, "stopped at " + scene.time());
         edt(() -> orbital.time.setValue(500));
         drawn();
         screenshot("half-way");
@@ -190,6 +205,64 @@ public final class DesktopSmoke {
             }
         }
         return count;
+    }
+
+    private static void checkScattering() throws Exception {
+        Workbench bench = view.bench();
+        edt(() -> view.open("Open Lab", Study.lab(19)));
+        worked();
+        // Click on an energy, then drag there from the main view.
+        press(cross.energies, (int) cross.energies.screenX(2), cross.energies.getActiveBounds().y + 40);
+        check(Math.abs(bench.energy() - 2) < 0.02, "clicked energy 2, got " + bench.energy());
+        EnergyPlot plot = view.plots().energies;
+        int x = plot.getActiveBounds().x + 200;
+        drag(plot, x, (int) Math.round(plot.screenY(2)), 0, (int) Math.round(plot.screenY(1) - plot.screenY(2)));
+        check(Math.abs(bench.energy() - 1) < 0.2, "dragged to 1, got " + bench.energy());
+        for (edu.cnu.mdi.central.model.Scatter.Curve curve : edu.cnu.mdi.central.model.Scatter.Curve.values()) {
+            edt(() -> cross.curve.setSelectedItem(curve));
+            check(!cross.energies.traces().isEmpty(), "a curve for " + curve);
+            screenshot("curve-" + curve.name().toLowerCase());
+        }
+        edt(() -> cross.born.doClick());
+        check(cross.angles.traces().size() == 2, "Born too");
+        edt(() -> cross.top.setText("8"));
+        edt(() -> cross.top.postActionEvent());
+        worked();
+        check(bench.topEnergy() == 8, "up to 8");
+        edt(() -> cross.top.setText("lots"));
+        edt(() -> cross.top.postActionEvent());
+        check(cross.top.getText().equals("8"), "nonsense is refused");
+        BufferedImage before = picture(beam.getImageComponent());
+        edt(() -> beam.play.doClick());
+        for (int i = 0; i < 100 && beam.phase() < 1.6; i++) {
+            Thread.sleep(50);
+        }
+        edt(() -> beam.play.doClick());
+        check(beam.phase() > 1.5, "the waves moved by " + beam.phase());
+        check(different(before, picture(beam.getImageComponent())) > 5000, "the picture moved");
+        edt(() -> beam.show.setSelectedItem(edu.cnu.mdi.central.model.Scatter.Show.SCATTERED));
+        screenshot("scattered");
+        edt(() -> beam.show.setSelectedItem(edu.cnu.mdi.central.model.Scatter.Show.CHANCE));
+        check(!beam.play.isEnabled(), "the chance does not move");
+        edt(() -> bench.tryEnergy(-1));
+        screenshot("no-beam");
+        check(cross.angles.traces().isEmpty() && cross.numbers.getText().contains("Click"), "no beam");
+        edt(() -> view.controls().kind.setSelectedItem(edu.cnu.mdi.central.model.Kind.BOX));
+        check(cross.numbers.getText().contains("Nothing gets out"), cross.numbers.getText());
+        screenshot("no-way-out");
+    }
+
+    /** Waits for the curves and the wave. */
+    private static void worked() throws Exception {
+        for (int i = 0; i < 200; i++) {
+            boolean[] done = new boolean[1];
+            edt(() -> done[0] = cross.worker.settled() && beam.worker.settled());
+            if (done[0]) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new IllegalStateException("Failed: the scattering was not worked out");
     }
 
     /** Waits for the surface. */

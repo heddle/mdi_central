@@ -62,8 +62,9 @@ public final class AveragesView extends BaseView {
 
     private void update() {
         Level level = bench.level();
-        List<String[]> lines = level == null ? List.of() : lines(bench.wave());
-        heading.setText(level == null ? "Not a level, so there is no state to average over."
+        List<String[]> lines = level == null ? List.of() : lines(bench.state());
+        heading.setText(level == null ? bench.scattering() != null ? "A beam goes on forever, so there is no state to average over."
+                : "Not a level, so there is no state to average over."
                 : "In " + level.name(bench.potential().units()));
         // Row by row, so that the table stays scrolled where it was.
         for (int i = 0; i < lines.size(); i++) {

@@ -39,6 +39,7 @@ final class EditPanel extends JPanel implements Scrollable {
     final JTextField mass = new JTextField(6);
     final JComboBox<Kind> kind = new JComboBox<>(Kind.values());
     private final JLabel formula = new JLabel();
+    final javax.swing.JCheckBox repels = new javax.swing.JCheckBox("Pushes away");
     private final JPanel[] rows = new JPanel[MOST_NUMBERS];
     private final JLabel[] names = new JLabel[MOST_NUMBERS];
     final JTextField[] numbers = new JTextField[MOST_NUMBERS];
@@ -70,6 +71,7 @@ final class EditPanel extends JPanel implements Scrollable {
         put(heading("Potential"));
         put(kind);
         put(formula);
+        put(repels);
         for (int i = 0; i < MOST_NUMBERS; i++) {
             int which = i;
             names[i] = new JLabel();
@@ -112,6 +114,8 @@ final class EditPanel extends JPanel implements Scrollable {
         kind.addActionListener(e -> edit("Change Potential", v -> kind.getSelectedItem() == v.kind() ? v
                 : new Potential(v.units(), v.mass(), (Kind) kind.getSelectedItem(),
                         ((Kind) kind.getSelectedItem()).usual(v.units()))));
+        repels.setToolTipText("Turns the potential upside down, which makes its first number less than zero");
+        repels.addActionListener(e -> edit("Change Potential", Potential::flipped));
         turn.addActionListener(e -> {
             if (!loading) {
                 bench.turn(turn.getSelectedIndex());
@@ -140,7 +144,7 @@ final class EditPanel extends JPanel implements Scrollable {
             bench.beginDrag();
         }
         double share = 2.0 * sliders[which].getValue() / TICKS - 1;
-        double value = usual(which) * Math.pow(SLIDE, share);
+        double value = Math.signum(bench.potential().values().get(which)) * usual(which) * Math.pow(SLIDE, share);
         double round = new java.math.BigDecimal(value).round(new java.math.MathContext(3)).doubleValue();
         edit("Change Potential", v -> v.with(which, round));
         if (!moving) {
@@ -230,6 +234,8 @@ final class EditPanel extends JPanel implements Scrollable {
             mass.setToolTipText(v.units().mass().isEmpty() ? "In units of m" : "In " + v.units().mass());
             kind.setSelectedItem(v.kind());
             formula.setText(formula(v.kind()));
+            repels.setVisible(v.kind().needs().get(0).signed());
+            repels.setSelected(v.repels());
             for (int i = 0; i < MOST_NUMBERS; i++) {
                 boolean used = i < v.values().size();
                 rows[i].setVisible(used);
@@ -239,7 +245,7 @@ final class EditPanel extends JPanel implements Scrollable {
                     names[i].setText(value.title() + (unit.isEmpty() ? "" : " (" + unit + ")"));
                     show(numbers[i], Scale.plain(v.values().get(i)));
                     if (!sliders[i].getValueIsAdjusting()) {
-                        double share = Math.log(v.values().get(i) / usual(i)) / Math.log(SLIDE);
+                        double share = Math.log(Math.abs(v.values().get(i)) / usual(i)) / Math.log(SLIDE);
                         sliders[i].setValue((int) Math.round(TICKS * (share + 1) / 2));
                     }
                 }
@@ -254,10 +260,13 @@ final class EditPanel extends JPanel implements Scrollable {
             int mine = bench.levels(bench.l()).size();
             Level level = bench.level();
             nearest.setEnabled(level == null && mine > 0);
-            state.setText(level == null ? "Not a level" : level.name(v.units()) + ": " + (level.nodes() == 0 ? "no nodes"
+            state.setText(bench.scattering() != null
+                    ? "Scattering, \u03b4 = " + Scale.number(bench.scattering().shift(bench.l())) + " rad"
+                    : level == null ? "Not a level" : level.name(v.units()) + ": " + (level.nodes() == 0 ? "no nodes"
                     : level.nodes() == 1 ? "1 node" : level.nodes() + " nodes"));
             String letter = "\u2113 = " + bench.l();
-            count.setText(v.confines() || v.kind() == Kind.COULOMB ? "Levels go on without end."
+            count.setText(v.repels() ? "Nothing can be bound."
+                    : v.confines() || v.kind() == Kind.COULOMB ? "Levels go on without end."
                     : mine == 0 ? "Nothing is bound at " + letter + "."
                     : mine == 1 ? "1 level at " + letter + "." : mine + " levels at " + letter + ".");
             below.setSelectedIndex(bench.chance() ? 1 : 0);

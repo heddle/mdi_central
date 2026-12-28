@@ -69,6 +69,7 @@ class StudyTest {
                 "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"l\":9}",
                 "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"orbital\":{\"share\":2}}",
                 "{\"version\":1,\"kind\":\"COULOMB\",\"values\":[1],\"orbital\":{\"mix\":{\"l\":1,\"m\":2}}}",
+                "{\"version\":1,\"kind\":\"WELL\",\"values\":[1,1],\"scatter\":{\"top\":-2}}",
                 "{\"version\":1,\"kind\":\"WOODS_SAXON\",\"values\":[50,5,9]}" }) {
             IOException e = assertThrows(IOException.class, () -> Study.fromJson(bad), bad);
             assertFalse(e.getMessage().isBlank());
@@ -199,7 +200,7 @@ class StudyTest {
     /** The surfaces of all the labs have to be closed. */
     @Test
     void orbitalLabsFit() {
-        for (int i = 11; i <= Study.LABS; i++) {
+        for (int i = 11; i <= 16; i++) {
             Cloud cloud = cloud(i);
             Cloud.Moment moment = cloud.cube(40).at(1);
             assertTrue(moment.closed(moment.edge(Orbital.MOST_SHARE)), "lab " + i);
@@ -258,5 +259,150 @@ class StudyTest {
         double wide = cloud(lab, new Potential(Units.NATURAL, 1, Kind.SCREENED, List.of(1.0, 10.0))).rate();
         double narrow = cloud(lab, new Potential(Units.NATURAL, 1, Kind.SCREENED, List.of(1.0, 6.0))).rate();
         assertTrue(wide > 1e-3 && narrow > wide, wide + " " + narrow);
+    }
+
+    private static Scattering beam(int lab) {
+        return new Scattering(Study.lab(lab).potential(), Study.lab(lab).energy());
+    }
+
+    private static Scattering beam(int lab, double energy) {
+        return new Scattering(Study.lab(lab).potential(), energy);
+    }
+
+    private static double deg(double degrees) {
+        return Math.toRadians(degrees);
+    }
+
+    @Test
+    void scatteringLabsFit() {
+        for (int i = 17; i <= Study.LABS; i++) {
+            Study lab = Study.lab(i);
+            double top = lab.scatter().topFor(lab.potential());
+            assertEquals(lab.scatter().top(), top, "lab " + i);
+            assertTrue(lab.energy() > 0 && lab.energy() < top, "lab " + i);
+        }
+    }
+
+    @Test
+    void lab17PullsAhead() {
+        assertTrue(beam(17, 4).shift(0) > beam(17, 50).shift(0));
+        assertEquals(radial(17).levels(0, 9).size(), beam(17, 1e-5).shift(0) / Math.PI, 0.02);
+        Potential push = Study.lab(17).potential().flipped();
+        assertTrue(new Scattering(push, 4).shift(0) < 0);
+    }
+
+    @Test
+    void lab18TwiceTheDisk() {
+        assertEquals(4, beam(18, 1e-4).total() / Math.PI, 0.05);
+        double fast = beam(18, 200).total() / Math.PI;
+        assertTrue(fast > 2 && fast < 2.4, "" + fast);
+        Scattering s = beam(18);
+        assertTrue(s.differential(0) > 10 * s.differential(1));
+    }
+
+    @Test
+    void lab19Resonance() {
+        assertTrue(radial(19).levels(3, 1).isEmpty());
+        assertEquals(0.5, beam(19, 1.07).shift(3) / Math.PI, 0.15);
+        assertTrue(beam(19, 1.07).part(3) > 5 * beam(19, 0.8).part(3));
+        assertTrue(beam(19, 1.07).part(3) > 5 * beam(19, 1.5).part(3));
+        assertTrue(Math.abs(beam(19, 1.07).partial(3).u(0.7)) > 3 * Math.abs(beam(19, 0.8).partial(3).u(0.7)));
+        assertFalse(new Radial(Study.lab(19).potential().with(0, 17)).levels(3, 1).isEmpty());
+        // The sweep has to put points on a peak even when it is far narrower than the first points are apart.
+        Sweep sweep = Sweep.of(Study.lab(19).potential().with(0, 16.55), 4);
+        double most = sweep.points().stream().mapToDouble(p -> p.parts()[3] * p.energy() / (14 * Math.PI)).max()
+                .orElse(0);
+        assertEquals(1, most, 0.02);
+    }
+
+    @Test
+    void lab20Transparent() {
+        double least = 9;
+        double at = 0;
+        for (double e = 0.5; e < 6; e += 0.05) {
+            double total = beam(20, e).total();
+            if (total < least) {
+                least = total;
+                at = e;
+            }
+        }
+        double slow = beam(20, 0.01).total();
+        assertTrue(at > 1.5 && at < 3 && least < slow / 80 && least > slow / 150, at + " " + slow / least);
+        double low = 0.5;
+        double high = 10;
+        while (high - low > 1e-9) {
+            double mid = 0.5 * (low + high);
+            if (beam(20, mid).shift(0) > Math.PI) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        assertTrue(low > 6 && low < 8, "" + low);
+        assertEquals(0, beam(20, low).part(0), 1e-9);
+    }
+
+    @Test
+    void lab21NeutronAndProton() {
+        Potential opposite = Study.lab(21).potential();
+        Potential parallel = opposite.with(0, 26);
+        assertTrue(new Radial(opposite).levels().isEmpty());
+        assertEquals(1, new Radial(parallel).levels().size());
+        assertTrue(Scattering.length(opposite) < -20);
+        assertEquals(5.42, Scattering.length(parallel), 0.05);
+        double barns = (new Scattering(opposite, 1e-4).total() + 3 * new Scattering(parallel, 1e-4).total()) / 400;
+        assertEquals(20, barns, 2.5);
+    }
+
+    /** The angle in degrees where the peak straight ahead has dropped to half. */
+    private static double halfWidth(Scattering s) {
+        double x = 0;
+        while (s.differential(deg(x)) > 0.5 * s.differential(0)) {
+            x += 0.05;
+        }
+        return x;
+    }
+
+    private static List<Double> dips(Scattering s) {
+        List<Double> dips = new ArrayList<>();
+        for (double x = 1; x < 90; x += 0.25) {
+            double here = s.differential(deg(x));
+            if (here < s.differential(deg(x - 0.25)) && here < s.differential(deg(x + 0.25))) {
+                dips.add(x);
+            }
+        }
+        return dips;
+    }
+
+    @Test
+    void lab22DipsGiveTheRadius() {
+        List<Double> dips = dips(beam(22));
+        assertTrue(dips.size() >= 4, dips.toString());
+        double apart = (dips.get(4) - dips.get(0)) / 4;
+        assertEquals(180 / (beam(22).k() * 7.4), apart, 2, dips.toString());
+        assertTrue(halfWidth(new Scattering(Study.lab(22).potential().with(1, 5), 50)) > 1.2 * halfWidth(beam(22)));
+        assertTrue(beam(22).differential(0) > 20 * beam(22).differential(deg(20)));
+    }
+
+    @Test
+    void lab23Rutherford() {
+        Potential gold = Study.lab(23).potential();
+        assertEquals(5, gold.at(45.5), 0.01);
+        assertTrue(beam(23).differential(deg(10)) > 1e4 * beam(23).differential(Math.PI));
+        // Nothing gets close, and the wave is about as large as the beam far out.
+        Beam beam = Beam.of(beam(23), 160);
+        int middle = 80 + 160 * 80;
+        assertTrue(Math.hypot(beam.re()[middle], beam.im()[middle]) < 1e-6);
+        assertEquals(1, Math.hypot(beam.re()[8 + 160 * 150], beam.im()[8 + 160 * 150]), 0.5);
+    }
+
+    @Test
+    void lab24BornGetsBetter() {
+        double slow = beam(24, 10).born(1) / beam(24, 10).differential(1);
+        double fast = beam(24, 3000).born(1) / beam(24, 3000).differential(1);
+        assertTrue(Math.abs(slow - 1) > 0.15 && Math.abs(fast - 1) < 0.04, slow + " " + fast);
+        Scattering push = new Scattering(Study.lab(24).potential().flipped(), 10);
+        assertEquals(beam(24, 10).born(1), push.born(1), 1e-12);
+        assertTrue(Math.abs(push.differential(1) / beam(24, 10).differential(1) - 1) > 0.1);
     }
 }

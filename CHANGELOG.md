@@ -12,4 +12,7 @@
 - Orbitals in three dimensions, as surfaces colored by phase that can be cut
   open, with lobes or a definite m, and slices through them.
 - Mixtures of two states that move in time.
-- 16 labs, undo and redo, and saving potentials as JSON.
+- Scattering: phase shifts, total and differential cross sections, scattering
+  lengths, the Born approximation, and moving pictures of the wave of a beam.
+- Coulomb potentials and wells that push instead of pull.
+- 24 labs, undo and redo, and saving potentials as JSON.

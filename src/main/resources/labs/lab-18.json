@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "title": "A hard ball",
+  "notes": "This hill is so high that nothing gets in. For very slow particles the cross section is close to 4πR², four times the area of the disk that a bullet would see. Raise the energy: it falls toward 2πR², still twice the disk. Half is what bounces off. The other half goes into making the shadow, as the picture shows. Look at Scattered part: why is it strongest straight ahead?",
+  "units": "NATURAL",
+  "mass": 1,
+  "kind": "WELL",
+  "values": [
+    -100000.0,
+    1.0
+  ],
+  "l": 0,
+  "energy": 50.0,
+  "scatter": {
+    "top": 200
+  }
+}

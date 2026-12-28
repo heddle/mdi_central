@@ -13,7 +13,8 @@ import javax.swing.JPanel;
 
 import edu.cnu.mdi.central.model.Level;
 import edu.cnu.mdi.central.model.Potential;
-import edu.cnu.mdi.central.model.RadialWave;
+import edu.cnu.mdi.central.model.PartialWave;
+import edu.cnu.mdi.central.model.Wave;
 
 /** The energies, the radial wave u, and either R or the chance of each distance, on the same r axis. */
 final class PlotStack extends JPanel {
@@ -63,7 +64,8 @@ final class PlotStack extends JPanel {
 
     void update() {
         Potential v = bench.potential();
-        RadialWave w = bench.wave();
+        Wave w = bench.wave();
+        boolean beam = bench.scattering() != null;
         // The axes keep still under the mouse.
         if (!bench.dragging() || rScale == null) {
             rScale = rScale(w);
@@ -87,14 +89,19 @@ final class PlotStack extends JPanel {
             energies.setNames();
         }
 
-        Color color = w.isBound() ? WavePlot.BLUE : WavePlot.ORANGE;
+        Color color = w.isBound() ? WavePlot.BLUE : beam ? WavePlot.GREEN : WavePlot.ORANGE;
         // A trial runs off, so only the part before that is worth fitting in.
-        double last = w.isBound() ? Double.POSITIVE_INFINITY : Math.max(w.turningPoint(), 0.1 * rScale.high());
-        double room = w.isBound() ? 0.06 : 0.25;
+        double last = w.isBound() || beam ? Double.POSITIVE_INFINITY : Math.max(w.turningPoint(), 0.1 * rScale.high());
+        double room = w.isBound() || beam ? 0.06 : 0.25;
         WavePlot.Trace u = sample(w::u, high, color, false);
         wave.setScales(rScale, yScale(u, last, room, false));
-        wave.setTraces(List.of(u));
-        wave.setNames();
+        if (beam && bench.scattering().hasTotal()) {
+            wave.setTraces(List.of(u, sample(((PartialWave) w)::free, high, WavePlot.GRAY, true)));
+            wave.setNames("u", "u without V");
+        } else {
+            wave.setTraces(List.of(u));
+            wave.setNames();
+        }
         WavePlot.Trace lower = sample(bench.chance() ? r -> w.u(r) * w.u(r) : w::value, high, color, false);
         below.getParameters().setYLabel(bench.chance() ? "u\u00b2" : "R");
         below.setScales(rScale, yScale(lower, last, room, bench.chance()));
@@ -159,22 +166,43 @@ final class PlotStack extends JPanel {
     }
 
     /** Far enough to hold nearly all of a bound state, or for a trial to be seen running off. */
-    private static Scale rScale(RadialWave w) {
+    private Scale rScale(Wave w) {
         double wall = w.potential().wall();
         if (wall < Double.POSITIVE_INFINITY) {
             return Scale.around(0, 1.05 * wall, 10);
         }
         double size = w.potential().size();
-        double far = w.isBound() ? 1.1 * w.within(0.9999) : 2 * Math.max(w.turningPoint(), size);
+        if (bench.scattering() != null) {
+            double length = 2 * Math.PI / bench.scattering().k();
+            double range = w.potential().range();
+            // Two waves past the potential, but a slow wave would make the potential too thin to see.
+            return Scale.around(0, bench.scattering().hasTotal()
+                    ? Math.min(12 * range, Math.max(2 * range, 1.3 * range + 2 * length)) : closest(w) + 5 * length, 10);
+        }
+        double far = w.isBound() ? 1.1 * bench.state().within(0.9999) : 2 * Math.max(w.turningPoint(), size);
         // A barely bound state is so wide that the potential itself would be too thin to see.
         return Scale.around(0, Math.min(60 * size * (w.potential().kind() == edu.cnu.mdi.central.model.Kind.COULOMB ? 10 : 1),
                 Math.max(far, 1.3 * size)), 10);
+    }
+
+    /** How close a push lets the particle come. */
+    private double closest(Wave w) {
+        Potential v = w.potential();
+        return v.repels() ? -v.values().get(0) * v.units().coulomb() / w.energy() : 0;
     }
 
     private Scale energyScale() {
         Potential v = bench.potential();
         List<Level> mine = bench.levels(bench.l());
         double e = bench.energy();
+        if (bench.scattering() != null) {
+            double depth = v.kind() == edu.cnu.mdi.central.model.Kind.WELL
+                    || v.kind() == edu.cnu.mdi.central.model.Kind.WOODS_SAXON ? v.values().get(0) : 0;
+            // A hard ball is far higher than anything of interest.
+            double low = depth > 0 ? -1.1 * depth : v.repels() ? 0 : -e;
+            // Room above the line for its label and the legend.
+            return Scale.around(low, Math.max(Math.max(1.4 * e, -0.35 * low), Math.min(-1.1 * depth, 6 * e)), 6);
+        }
         switch (v.kind()) {
         case COULOMB, SCREENED -> {
             // It has no bottom, so what is shown depends on the energy.
@@ -183,8 +211,8 @@ final class PlotStack extends JPanel {
             return Scale.around(low, -0.4 * low, 6);
         }
         case WELL, WOODS_SAXON -> {
-            double depth = v.values().get(0);
-            return Scale.around(Math.min(-1.1 * depth, 1.05 * e), 0.35 * depth, 6);
+            double depth = Math.abs(v.values().get(0));
+            return Scale.around(Math.min(-1.1 * depth, 1.05 * e), (v.repels() ? 1.1 : 0.35) * depth, 6);
         }
         default -> {
             double high = Math.max(e, mine.get(Math.min(2, mine.size() - 1)).energy());

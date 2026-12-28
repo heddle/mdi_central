@@ -133,7 +133,8 @@ final class EnergyPlot extends WavePlot {
         Level level = bench.level();
         Units units = bench.potential().units();
         double e = bench.energy();
-        horizontal(g2, e, level != null ? BLUE : ORANGE, 2, level == null);
+        boolean beam = bench.scattering() != null;
+        horizontal(g2, e, level != null ? BLUE : beam ? GREEN : ORANGE, 2, level == null && !beam);
         FontMetrics fm = g2.getFontMetrics();
         float y = (float) screenY(e);
         right(g2, (level != null ? level.name(units) + ", " : "") + "E = " + Scale.number(e)

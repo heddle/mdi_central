@@ -23,12 +23,13 @@ import com.google.gson.JsonParseException;
  * @param energy    the energy tried, used if there is no level
  * @param chance    whether to show the chance of each distance under the wave, instead of R
  * @param orbital   how the state looks in three dimensions, or null if that is not what the study is about
+ * @param scatter   how scattering is shown, or null if that is not what the study is about
  */
 public record Study(String title, String notes, Potential potential, int l, int nodes, double energy, boolean chance,
-        Orbital orbital) {
+        Orbital orbital, Scatter scatter) {
 
     public static final int VERSION = 1;
-    public static final int LABS = 16;
+    public static final int LABS = 24;
     /** The number of nodes that stands for a trial energy. */
     public static final int TRIAL = -1;
 
@@ -50,19 +51,23 @@ public record Study(String title, String notes, Potential potential, int l, int 
     }
 
     public Study withPotential(Potential next) {
-        return new Study(title, notes, next, l, nodes, energy, chance, orbital);
+        return new Study(title, notes, next, l, nodes, energy, chance, orbital, scatter);
     }
 
     public Study showing(int newL, int newNodes, double newEnergy) {
-        return new Study(title, notes, potential, newL, newNodes, newEnergy, chance, orbital);
+        return new Study(title, notes, potential, newL, newNodes, newEnergy, chance, orbital, scatter);
     }
 
     public Study withChance(boolean show) {
-        return new Study(title, notes, potential, l, nodes, energy, show, orbital);
+        return new Study(title, notes, potential, l, nodes, energy, show, orbital, scatter);
     }
 
     public Study withOrbital(Orbital next) {
-        return new Study(title, notes, potential, l, nodes, energy, chance, next);
+        return new Study(title, notes, potential, l, nodes, energy, chance, next, scatter);
+    }
+
+    public Study withScatter(Scatter next) {
+        return new Study(title, notes, potential, l, nodes, energy, chance, orbital, next);
     }
 
     /** What a file holds. Fields that are missing stay null. */
@@ -79,6 +84,32 @@ public record Study(String title, String notes, Potential potential, int l, int 
         Double energy;
         Boolean chance;
         Seen orbital;
+        Beams scatter;
+    }
+
+    private static final class Beams {
+        Double top;
+        Scatter.Curve curve;
+        Boolean born;
+        Scatter.Show show;
+    }
+
+    private static Beams beams(Scatter scatter) {
+        if (scatter == null) {
+            return null;
+        }
+        Beams b = new Beams();
+        b.top = scatter.top() == 0 ? null : scatter.top();
+        b.curve = scatter.curve();
+        b.born = scatter.born() ? true : null;
+        b.show = scatter.show();
+        return b;
+    }
+
+    private static Scatter scatter(Beams b) {
+        return b == null ? null : new Scatter(b.top == null ? 0 : b.top,
+                Objects.requireNonNullElse(b.curve, Scatter.USUAL.curve()), Boolean.TRUE.equals(b.born),
+                Objects.requireNonNullElse(b.show, Scatter.USUAL.show()));
     }
 
     private static final class Seen {
@@ -136,6 +167,7 @@ public record Study(String title, String notes, Potential potential, int l, int 
         }
         d.chance = chance ? true : null;
         d.orbital = seen(orbital);
+        d.scatter = beams(scatter);
         return GSON.toJson(d) + "\n";
     }
 
@@ -154,7 +186,7 @@ public record Study(String title, String notes, Potential potential, int l, int 
             return new Study(Objects.requireNonNullElse(d.title, ""), Objects.requireNonNullElse(d.notes, ""), v,
                     d.l == null ? 0 : d.l, d.nodes != null ? d.nodes : d.energy == null ? 0 : TRIAL,
                     d.energy == null ? 0 : d.energy, Boolean.TRUE.equals(d.chance),
-                    orbital(d.orbital));
+                    orbital(d.orbital), scatter(d.scatter));
         } catch (JsonParseException e) {
             throw new IOException("The file is not valid JSON.", e);
         } catch (IllegalArgumentException e) {

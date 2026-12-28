@@ -1,7 +1,7 @@
 package edu.cnu.mdi.central.model;
 
 /** The radial part of a wavefunction, either a bound state or a trial that may run away. */
-public final class RadialWave {
+public final class RadialWave implements Wave {
 
     /**
      * What measurements give on average.
@@ -83,18 +83,22 @@ public final class RadialWave {
                 + Radial.H * t * s * (s * g[i] - t * g[i + 1]);
     }
 
+    @Override
     public int l() {
         return l;
     }
 
+    @Override
     public double energy() {
         return energy;
     }
 
+    @Override
     public boolean isBound() {
         return bound;
     }
 
+    @Override
     public Potential potential() {
         return radial.potential();
     }
@@ -105,6 +109,7 @@ public final class RadialWave {
     }
 
     /** The function u = rR. For a bound state its square is the chance per length of being at that distance. */
+    @Override
     public double u(double r) {
         if (r <= 0) {
             return 0;
@@ -125,6 +130,7 @@ public final class RadialWave {
     }
 
     /** The radial wavefunction R = u/r. */
+    @Override
     public double value(double r) {
         double close = Math.max(r, radial.r[0]);
         return f(close) / Math.sqrt(close);
@@ -168,6 +174,7 @@ public final class RadialWave {
     }
 
     /** The outermost distance where the energy is above the effective potential, or 0 if there is none. */
+    @Override
     public double turningPoint() {
         for (int i = f.length - 1; i > 0; i--) {
             if (energy > potential().effective(l, radial.r[i] * (1 - 1e-9))) {

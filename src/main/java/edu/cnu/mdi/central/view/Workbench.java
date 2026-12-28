@@ -12,7 +12,10 @@ import edu.cnu.mdi.central.model.Orbital;
 import edu.cnu.mdi.central.model.Potential;
 import edu.cnu.mdi.central.model.Radial;
 import edu.cnu.mdi.central.model.RadialWave;
+import edu.cnu.mdi.central.model.Scatter;
+import edu.cnu.mdi.central.model.Scattering;
 import edu.cnu.mdi.central.model.Study;
+import edu.cnu.mdi.central.model.Wave;
 
 /** The potential being studied, its levels, and which one is shown. The views all follow this. */
 final class Workbench {
@@ -23,7 +26,9 @@ final class Workbench {
     private Study study;
     private Radial radial;
     private List<Level> levels = List.of();
-    private RadialWave wave;
+    private Wave wave;
+    /** What a beam does at the energy shown, or null if it is not above zero. */
+    private Scattering scattering;
     /** What a drag started from, or null when nothing is being dragged. */
     private Study dragged;
 
@@ -71,9 +76,44 @@ final class Workbench {
         return wave.energy();
     }
 
-    /** The bound state or the trial shown. */
-    RadialWave wave() {
+    /** The bound state, the trial or the partial wave shown. */
+    Wave wave() {
         return wave;
+    }
+
+    /** The bound state shown, or null. */
+    RadialWave state() {
+        return wave.isBound() ? (RadialWave) wave : null;
+    }
+
+    /** What a beam with the energy shown does, or null if the energy is not enough to get away. */
+    Scattering scattering() {
+        return scattering;
+    }
+
+    /** How scattering is shown. */
+    Scatter scatter() {
+        return study.scatter() == null ? Scatter.USUAL : study.scatter();
+    }
+
+    /**
+     * Changes how scattering is shown.
+     *
+     * @throws IllegalArgumentException with the reason, if the result is not allowed
+     */
+    void show(Scatter next) {
+        if (!next.equals(scatter())) {
+            study = study.withScatter(next);
+            if (scattering != null) {
+                look();
+            }
+            changed();
+        }
+    }
+
+    /** The highest energy in the plots of scattering, or 0 if nothing gets away. */
+    double topEnergy() {
+        return potential().confines() ? 0 : scatter().topFor(potential());
     }
 
     boolean dragging() {
@@ -235,6 +275,7 @@ final class Workbench {
     /** Works out the wave, first moving to a level or an energy that exists if need be. */
     private void look() {
         List<Level> mine = levels(l());
+        scattering = null;
         if (study.nodes() != Study.TRIAL && !mine.isEmpty()) {
             Level level = mine.get(Math.min(study.nodes(), mine.size() - 1));
             study = study.showing(l(), level.nodes(), 0);
@@ -242,29 +283,37 @@ final class Workbench {
             return;
         }
         double low = leastEnergy();
-        double energy = study.nodes() == Study.TRIAL ? study.energy() : 0.02 * low;
+        double energy = study.nodes() == Study.TRIAL ? study.energy()
+                : potential().repels() ? 0.25 * topEnergy() : 0.02 * low;
         energy = Math.max(low, Math.min(mostEnergy(), energy));
+        if (!potential().confines()) {
+            // Right at zero there is neither a wave that dies away nor one that wiggles.
+            double least = 1e-6 * topEnergy();
+            energy = energy >= 0 ? Math.max(least, energy) : Math.min(1e-6 * low, energy);
+        }
         study = study.showing(l(), Study.TRIAL, energy);
-        wave = radial.trial(l(), energy);
+        if (energy > 0 && !potential().confines()) {
+            scattering = new Scattering(potential(), energy);
+            wave = scattering.partial(l());
+        } else {
+            wave = radial.trial(l(), energy);
+        }
     }
 
     /** The lowest energy that can be tried. */
     double leastEnergy() {
         Potential v = potential();
         return switch (v.kind()) {
-            case COULOMB, SCREENED -> -4 * v.values().get(0) * v.units().coulomb() / (2 * v.size());
-            case WELL, WOODS_SAXON -> -1.1 * v.values().get(0);
+            case COULOMB, SCREENED -> -4 * Math.abs(v.values().get(0)) * v.units().coulomb() / (2 * v.size());
+            case WELL, WOODS_SAXON -> -1.1 * Math.abs(v.values().get(0));
             case BOX -> 0;
             case OSCILLATOR -> 0;
         };
     }
 
-    /** The highest energy that can be tried. Above it the particle would get away. */
+    /** The highest energy that can be tried. */
     double mostEnergy() {
-        if (potential().confines()) {
-            return 1.1 * levels.get(levels.size() - 1).energy();
-        }
-        return 1e-6 * leastEnergy();
+        return potential().confines() ? 1.1 * levels.get(levels.size() - 1).energy() : topEnergy();
     }
 
     private final class Change extends AbstractUndoableEdit {
@@ -302,7 +351,8 @@ final class Workbench {
 
         private void restore(Study state) {
             // Undoing an edit should not change how things are shown.
-            study = opened ? state : state.withChance(study.chance()).withOrbital(study.orbital());
+            study = opened ? state : state.withChance(study.chance()).withOrbital(study.orbital())
+                    .withScatter(study.scatter());
             solve();
             changed();
         }

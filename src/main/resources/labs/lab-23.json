@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "title": "Rutherford's experiment",
+  "notes": "A 5 MeV alpha particle meets a gold nucleus, with its charge of 2 against 79. The force pushes, and the energy line in the upper plot of the main view crosses the potential at the closest approach, about 45 fm. A nucleus is much smaller than that. The lower plot falls by a large factor from small angles to 180 degrees, but never to zero. That a few came straight back showed that atoms have a nucleus.",
+  "units": "NUCLEAR",
+  "mass": 3.92,
+  "kind": "COULOMB",
+  "values": [
+    -158.0
+  ],
+  "l": 0,
+  "energy": 5.0,
+  "scatter": {
+    "top": 10,
+    "curve": "SHIFTS",
+    "born": true,
+    "show": "CHANCE"
+  }
+}

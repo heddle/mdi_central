@@ -23,6 +23,7 @@ import edu.cnu.mdi.splot.pdata.PlotDataType;
 import edu.cnu.mdi.splot.plot.PlotCanvas;
 import edu.cnu.mdi.splot.plot.PlotLine;
 import edu.cnu.mdi.splot.plot.PlotPanel;
+import edu.cnu.mdi.splot.plot.PlotParameters;
 import edu.cnu.mdi.ui.fonts.Fonts;
 
 /**
@@ -93,7 +94,22 @@ class WavePlot extends PlotCanvas {
         return panel;
     }
 
+    /** Sets the ranges, with powers of ten going up. */
+    void setLogScales(Scale x, double low, double high) {
+        // Whole powers of ten, and at least one.
+        double least = Math.pow(10, Math.floor(Math.log10(low)));
+        double most = Math.pow(10, Math.max(Math.log10(least) + 1, Math.ceil(Math.log10(high))));
+        getParameters().setYScale(PlotParameters.AxisScale.LOG10)
+                .setXRange(x.low() + 1e-12 * (x.high() - x.low()), x.high())
+                .setYRange(least * 1.001, most * 0.999)
+                .setMinExponentX(exponent(x)).setNumDecimalX(x.decimals());
+        getPlotTicks().setNumMajorTickX(x.steps() - 1);
+        setWorldSystem();
+        repaint();
+    }
+
     void setScales(Scale x, Scale y) {
+        getParameters().setYScale(PlotParameters.AxisScale.LINEAR);
         // Starting a hair above keeps rounding from making a label of 0 something like -1E-16.
         getParameters().setXRange(x.low() + 1e-12 * (x.high() - x.low()), x.high())
                 .setYRange(y.low() + 1e-12 * (y.high() - y.low()), y.high())
@@ -241,7 +257,13 @@ class WavePlot extends PlotCanvas {
 
     double screenY(double y) {
         Rectangle frame = getActiveBounds();
+        // The world holds the logarithm if the axis does.
+        y = isLog() ? Math.log10(Math.max(1e-300, y)) : y;
         return frame.y + (getWorld().getMaxY() - y) / getWorld().height * frame.height;
+    }
+
+    private boolean isLog() {
+        return getParameters().getYScale() == PlotParameters.AxisScale.LOG10;
     }
 
     double dataX(double sx) {

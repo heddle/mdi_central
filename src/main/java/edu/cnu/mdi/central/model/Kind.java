@@ -46,11 +46,23 @@ public enum Kind {
             return title;
         }
 
+        /** Whether it may be less than zero, which turns pull into push. */
+        public boolean signed() {
+            return this == CHARGE || this == DEPTH;
+        }
+
+        /** Whether it may have this value. */
+        boolean allows(double value) {
+            double size = signed() ? Math.abs(value) : value;
+            return size >= least && size <= most;
+        }
+
         /** The unit it is given in, which may be empty. */
         public String unit(Units units) {
             return energy ? units.energy() : length ? units.length() : "";
         }
 
+        /** The smallest size it may have. */
         public double least() {
             return least;
         }

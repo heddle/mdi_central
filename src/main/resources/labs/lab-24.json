@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "title": "When is Born right?",
+  "notes": "The Born approximation takes the wave inside the potential to be the beam itself. Here an electron meets a screened charge of 2. Drag the energy from low to high and compare the two curves in the lower plot. When do they agree? Then make the charge larger. The approximation is the same for a pull and a push: tick Pushes away to see whether the exact curve is.",
+  "units": "ATOMIC",
+  "mass": 1,
+  "kind": "SCREENED",
+  "values": [
+    2.0,
+    0.03
+  ],
+  "l": 0,
+  "energy": 100.0,
+  "scatter": {
+    "top": 3000,
+    "born": true,
+    "curve": "LOG"
+  }
+}

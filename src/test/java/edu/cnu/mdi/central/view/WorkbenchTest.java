@@ -36,9 +36,12 @@ class WorkbenchTest {
         assertNull(bench.level());
         assertTrue(bench.energy() < -25);
         bench.tryEnergy(1e9);
-        assertTrue(bench.energy() < 0);
+        assertEquals(bench.topEnergy(), bench.energy());
+        assertNotNull(bench.scattering());
         bench.tryEnergy(Double.NaN);
-        assertTrue(bench.energy() < 0);
+        assertNotNull(bench.scattering());
+        bench.select(bench.next(-1));
+        assertNull(bench.scattering());
     }
 
     @Test
@@ -116,6 +119,20 @@ class WorkbenchTest {
                 for (double factor : new double[] { 1 / 25.0, 1, 25 }) {
                     Potential usual = Potential.usual(units, kind);
                     bench.edit("Change", v -> usual.with(0, usual.values().get(0) * factor));
+                    if (!bench.potential().confines()) {
+                        for (double share : new double[] { 0, 0.01, 1 }) {
+                            bench.tryEnergy(share * bench.topEnergy());
+                            check(plots, bench, units + " " + kind + " " + factor + " beam " + share);
+                        }
+                        if (bench.potential().repels() || kind.needs().get(0).signed()) {
+                            bench.edit("Change", Potential::flipped);
+                            check(plots, bench, units + " " + kind + " " + factor + " pushes");
+                            bench.tryEnergy(-1);
+                            check(plots, bench, units + " " + kind + " " + factor + " pushes, below zero");
+                            bench.edit("Change", Potential::flipped);
+                        }
+                        bench.nearestLevel();
+                    }
                     for (int l = 0; l <= Radial.MOST_L; l += 2) {
                         bench.turn(l);
                         String what = units + " " + kind + " " + factor + " l=" + l;
@@ -158,6 +175,34 @@ class WorkbenchTest {
         Workbench well = new Workbench(Study.lab(5));
         well.show(Study.lab(14).orbital());
         assertNull(well.mixed(), "a trial cannot be mixed");
+    }
+
+    @Test
+    void scatteringChoices() {
+        Workbench bench = new Workbench(Study.lab(17));
+        assertNotNull(bench.scattering());
+        assertNull(bench.state());
+        bench.show(bench.scatter().withTop(3));
+        assertEquals(3, bench.energy(), "the energy stays in the plot");
+        EditPanel panel = new EditPanel(bench);
+        bench.addListener(panel::update);
+        assertTrue(panel.state.getText().contains("Scattering"));
+        panel.repels.doClick();
+        assertEquals(-25, bench.potential().values().get(0));
+        assertTrue(bench.scattering().shift(0) < 0);
+        panel.sliders[0].setValue(600);
+        assertTrue(bench.potential().values().get(0) < -25);
+        bench.undo();
+        bench.undo();
+        assertEquals(Study.lab(17).potential(), bench.potential());
+        assertEquals(3, bench.scatter().top(), "undo leaves the plot alone");
+        panel.kind.setSelectedItem(Kind.BOX);
+        assertNull(bench.scattering());
+        assertFalse(panel.repels.isVisible());
+        // A push has no levels, so it starts with a beam.
+        Workbench push = new Workbench(Study.lab(1));
+        push.edit("Change", Potential::flipped);
+        assertNotNull(push.scattering());
     }
 
     @Test

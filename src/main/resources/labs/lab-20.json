@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "title": "Transparent to electrons",
+  "notes": "Slow electrons go through some gases almost as if nothing were there. Ramsauer and Townsend found this in argon. In this simple model of an atom, the cross section falls to about a hundredth of what it is for the slowest electrons, near 2 eV. The part from ℓ = 0 gives out, and at these energies the others are still small. Follow the blue line to where that part is zero, above 6 eV. Then show Phase shift. What is δ/π there, and why does a whole number hide the atom?",
+  "units": "ATOMIC",
+  "mass": 1,
+  "kind": "WELL",
+  "values": [
+    21.0,
+    0.2
+  ],
+  "l": 0,
+  "energy": 2.0,
+  "scatter": {
+    "top": 10,
+    "curve": "LOG"
+  }
+}

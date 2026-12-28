@@ -28,8 +28,9 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
         values = List.copyOf(values);
         for (int i = 0; i < values.size(); i++) {
             Kind.Value v = kind.needs().get(i);
-            if (!(values.get(i) >= v.least() && values.get(i) <= v.most())) {
-                throw new IllegalArgumentException(v.title() + " must be from " + v.least() + " to " + v.most() + ".");
+            if (!v.allows(values.get(i))) {
+                throw new IllegalArgumentException(v.title() + " must be from " + v.least() + " to " + v.most()
+                        + (v.signed() ? ", or the same below zero." : "."));
             }
         }
         if (kind == Kind.WOODS_SAXON && !(values.get(2) >= SHARPEST * values.get(1) && values.get(2) <= values.get(1))) {
@@ -81,6 +82,21 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
         return kind == Kind.BOX || kind == Kind.OSCILLATOR;
     }
 
+    /** Whether it pushes the particle away. */
+    public boolean repels() {
+        return kind.needs().get(0).signed() && values.get(0) < 0;
+    }
+
+    /** The same potential turned upside down, if that is allowed. */
+    public Potential flipped() {
+        return kind.needs().get(0).signed() ? with(0, -values.get(0)) : this;
+    }
+
+    /** How far it reaches, in a rough way: its radius or its range. */
+    public double range() {
+        return kind == Kind.SCREENED ? values.get(1) : size();
+    }
+
     /** Where the wall is, or infinity if there is none. */
     public double wall() {
         return kind == Kind.BOX ? values.get(0) : Double.POSITIVE_INFINITY;
@@ -98,6 +114,6 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
     }
 
     private double bohr() {
-        return 2 * kinetic() / (values.get(0) * units.coulomb());
+        return 2 * kinetic() / (Math.abs(values.get(0)) * units.coulomb());
     }
 }
