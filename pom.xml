@@ -26,8 +26,7 @@
 		<maven.compiler.target>17</maven.compiler.target>
 		<exec.mainClass>edu.cnu.mdi.central.CentralApp</exec.mainClass>
 		<mdi.version>1.4.1</mdi.version>
-		<!-- Needs Surface3D, which is not in a release yet. -->
-		<mdi3d.version>1.0.6-SNAPSHOT</mdi3d.version>
+		<mdi3d.version>1.0.6</mdi3d.version>
 	</properties>
 	<dependencies>
 		<dependency>

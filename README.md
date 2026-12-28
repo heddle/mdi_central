@@ -21,14 +21,7 @@ only on its distance from the center, as in an atom or a nucleus. Built on
 
 ## Build and run
 
-You need Java 17 or later and Maven. For now it also needs MDI 3D 1.0.6-SNAPSHOT,
-which is not released yet, so build that first:
-
-```bash
-git clone -b develop https://github.com/heddle/mdi-3D.git && (cd mdi-3D && mvn install -DskipTests -P '!release')
-```
-
-Then:
+You need Java 17 or later and Maven.
 
 ```bash
 mvn compile exec:java
