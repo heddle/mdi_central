@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>edu.cnu</groupId>
 	<artifactId>mdi_central</artifactId>
-	<version>0.1.1</version>
+	<version>0.1.2</version>
 	<name>MDI Central Potentials</name>
 	<description>Bound states, orbitals and scattering of a particle in a central potential, built on the MDI framework.</description>
 	<licenses>
