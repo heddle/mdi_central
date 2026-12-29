@@ -287,20 +287,32 @@ public final class CrossView extends BaseView {
         WavePlot.Trace total = trace(points, Sweep.Point::total, WavePlot.DARK, 2);
         WavePlot.Trace part = trace(points, p -> p.parts()[l], WavePlot.BLUE, 2);
         double most = java.util.Arrays.stream(total.y()).max().orElse(1);
+        double least = java.util.Arrays.stream(total.y()).min().orElse(1);
+        List<WavePlot.Trace> traces = new ArrayList<>(List.of(total, part));
+        double disk = sweep.potential().classicalCrossSection();
+        if (!Double.isNaN(disk)) {
+            traces.add(trace(points, p -> disk, WavePlot.GRAY, 1.5f, true));
+            most = Math.max(most, disk);
+            least = Math.min(least, disk);
+        }
         if (kind == Scatter.Curve.LOG) {
-            double least = java.util.Arrays.stream(total.y()).min().orElse(1);
             energies.setLogScales(x, Math.max(least / 10, most * 1e-9), most);
         } else {
             energies.setScales(x, Scale.around(0, 1.05 * most, 4));
         }
-        energies.setTraces(List.of(total, part));
-        energies.setNames("All \u2113", mine);
+        energies.setTraces(traces);
+        energies.setNames("All \u2113", mine, "Classical, \u03c0R\u00b2");
     }
 
     private static WavePlot.Trace trace(List<Sweep.Point> points, ToDoubleFunction<Sweep.Point> what, Color color,
             float width) {
+        return trace(points, what, color, width, false);
+    }
+
+    private static WavePlot.Trace trace(List<Sweep.Point> points, ToDoubleFunction<Sweep.Point> what, Color color,
+            float width, boolean dashed) {
         return new WavePlot.Trace(points.stream().mapToDouble(Sweep.Point::energy).toArray(),
-                points.stream().mapToDouble(what).toArray(), color, width, false);
+                points.stream().mapToDouble(what).toArray(), color, width, dashed);
     }
 
     private void behind(Graphics2D g) {

@@ -145,6 +145,15 @@ public record Potential(Units units, double mass, Kind kind, List<Double> values
         return kind == Kind.BOX ? values.get(0) : Double.POSITIVE_INFINITY;
     }
 
+    /**
+     * The cross section for a classical particle, or NaN if there is none to give. An edge turns every particle that
+     * meets it, so it is the area of the disk. A potential that fades away turns a little every particle that passes,
+     * however far off, so the area is infinite.
+     */
+    public double classicalCrossSection() {
+        return kind == Kind.WELL ? Math.PI * size() * size() : Double.NaN;
+    }
+
     /** A length that is typical of it. If it jumps anywhere, this is where. */
     public double size() {
         return switch (kind) {

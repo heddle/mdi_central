@@ -82,6 +82,17 @@ class ScatteringTest {
         // At high energy it is twice the area, because of the shadow.
         double fast = new Scattering(hill, Scattering.mostEnergy(hill)).total() / Math.PI;
         assertTrue(fast > 2 && fast < 2.25, "" + fast);
+        assertEquals(Math.PI, hill.classicalCrossSection(), 1e-12);
+    }
+
+    /** Only an edge gives a classical particle an area to hit. */
+    @Test
+    void classicalCrossSection() {
+        assertEquals(4 * Math.PI, of(Kind.WELL, 3.0, 2.0).classicalCrossSection(), 1e-12);
+        for (Kind kind : Kind.in(Units.NATURAL)) {
+            Potential v = new Potential(Units.NATURAL, 1, kind, kind.usual(Units.NATURAL));
+            assertEquals(kind != Kind.WELL, Double.isNaN(v.classicalCrossSection()), kind.toString());
+        }
     }
 
     /** At zero energy the shift is pi for every bound state, and it is small at high energy. */

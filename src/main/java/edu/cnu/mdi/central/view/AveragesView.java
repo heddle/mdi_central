@@ -91,7 +91,7 @@ public final class AveragesView extends BaseView {
         lines.add(row("Potential energy \u27e8V\u27e9", clean(a.potential(), size) + energy));
         lines.add(row("Kinetic energy, in and out", clean(a.radial(), size) + energy));
         lines.add(row("Kinetic energy, going around", clean(a.around(), size) + energy));
-        lines.add(row("Most likely distance", Scale.number(w.mostLikely()) + length));
+        lines.add(row("Most probable distance", Scale.number(w.mostLikely()) + length));
         lines.add(row("Average distance \u27e8r\u27e9", Scale.number(a.r()) + length));
         lines.add(row("Root mean square \u221a\u27e8r\u00b2\u27e9", Scale.number(a.rms()) + length));
         lines.add(row("Uncertainty \u03c3r", Scale.number(a.spread()) + length));

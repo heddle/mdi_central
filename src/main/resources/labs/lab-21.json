@@ -1,7 +1,7 @@
 {
   "version": 1,
   "title": "A neutron meets a proton",
-  "notes": "A square well can stand for the nuclear force between a slow neutron and a proton with opposite spins. No level is bound, but one nearly is, so the scattering length is large and negative. Set the depth to 26 MeV for parallel spins: the scattering length turns positive, and there is a level, the deuteron. Slow neutrons meet both, one quarter and three quarters of the time. How close does this simple model come to the 20.4 b that is measured?",
+  "notes": "A square well can stand for the nuclear force between a slow neutron and a proton with opposite spins. No level is bound, but one nearly is, so the scattering length is large and negative. Set the depth to 26 MeV for parallel spins: the scattering length turns positive, and there is a level, the deuteron. Slow neutrons meet both, one quarter and three quarters of the time. How close does this simple model come to the 20.5 b that is measured?",
   "units": "NUCLEAR",
   "mass": 0.5,
   "kind": "WELL",

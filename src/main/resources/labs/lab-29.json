@@ -23,13 +23,13 @@
       "name": "2s",
       "l": 0,
       "nodes": 1,
-      "energy": 10.0172
+      "energy": 10.0173
     },
     {
       "name": "3s",
       "l": 0,
       "nodes": 2,
-      "energy": 10.3552
+      "energy": 10.3551
     },
     {
       "name": "1p",
@@ -41,7 +41,7 @@
       "name": "2p",
       "l": 1,
       "nodes": 1,
-      "energy": 10.2603
+      "energy": 10.2602
     },
     {
       "name": "1d",

@@ -234,6 +234,17 @@ public final class DesktopSmoke {
 
     private static void checkScattering() throws Exception {
         Workbench bench = view.bench();
+        // A hard ball has a classical cross section to compare with, and a soft well does not.
+        edt(() -> view.open("Open Lab", Study.lab(18)));
+        worked();
+        check(cross.energies.names().size() == 3, "classical too: " + cross.energies.names());
+        screenshot("classical");
+        edt(() -> cross.curve.setSelectedItem(edu.cnu.mdi.central.model.Scatter.Curve.LOG));
+        check(cross.energies.names().size() == 3, "classical on a log scale");
+        screenshot("classical-log");
+        edt(() -> view.controls().kind.setSelectedItem(Kind.WOODS_SAXON));
+        worked();
+        check(cross.energies.names().size() == 2, "not for a soft edge: " + cross.energies.names());
         edt(() -> view.open("Open Lab", Study.lab(19)));
         worked();
         // Click on an energy, then drag there from the main view.

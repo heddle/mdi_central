@@ -22,6 +22,13 @@ final class LevelsViewInfo extends Info {
                 "For the same number of nodes, more \u2113 always means more energy, unless the spin matters.",
                 "The spin\u2013orbit force pulls the levels with more j down, by more for more \u2113. That is what makes "
                         + "the magic numbers 28, 50, 82 and 126.");
+        section("Where the measured energies come from",
+                "Deuteron: C. van der Leun and C. Alderliesten, Nucl. Phys. A 380, 261 (1982).",
+                "Lead: the neutron separation energies of lead-208 and lead-209, and the levels of lead-207 and lead-209, "
+                        + "in the Evaluated Nuclear Structure Data File (ENSDF), National Nuclear Data Center.",
+                "Charmonium and bottomonium: F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 "
+                        + "(2026).",
+                "The README has the details of each.");
     }
 
     @Override

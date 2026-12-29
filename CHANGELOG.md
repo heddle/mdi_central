@@ -2,7 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- Cross Sections shows the classical cross section, πR², for a square well or hill.
+- Sources for every measured value, in the README and on the information pages.
+
 ### Changed
+
+- The masses of heavy quark states are those of the Particle Data Group in 2026,
+  which moves four of them by 0.1 MeV.
+- "Most likely distance" is now "Most probable distance".
+- The page about Orbital says that the surface is not an edge.
 
 - The ticks of Scattered Wave are drawn by sPlot as well. This needs MDI 1.6.0.
 

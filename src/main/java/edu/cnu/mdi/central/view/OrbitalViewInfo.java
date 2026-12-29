@@ -8,6 +8,8 @@ final class OrbitalViewInfo extends Info {
                 "Drag to turn it, and use the wheel to come closer. The Image menu saves a picture.",
                 "The particle is found inside the surface with the chance shown by Holds. Everywhere on the surface it "
                         + "is equally likely to be found.",
+                "The surface is not an edge. The wave goes on outside it, fading away, and another choice of Holds gives "
+                        + "another surface. Nothing in an atom marks a place where it ends.",
                 "Blue is where the wavefunction is positive, and orange where it is negative. Green and purple are for "
                         + "+i and \u2212i.",
                 "Cut open takes away the front half, to show what is inside.");

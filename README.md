@@ -137,6 +137,48 @@ inside the potential to millions of times its size.
   spin where the states are known, and the quarks in charmonium move at about half the speed of light.
 - Protons in a nucleus also feel its charge, so the nuclear levels are for neutrons.
 
+## Where the measured values come from
+
+**The deuteron** (labs 21 and 25). The binding energy, 2.224575 MeV, is from C. van
+der Leun and C. Alderliesten, *Nucl. Phys. A* 380, 261 (1982). The rms radius,
+1.971(6) fm, and the scattering lengths, 5.419(7) and −23.740(20) fm, are the measured
+values collected by [R. Machleidt, *Phys. Rev. C* 63, 024001
+(2001)](https://arxiv.org/abs/nucl-th/0006014), which names the experiments. The
+cross section of a free proton for slow neutrons is a quarter of that of a bound
+one, 82.03(6) b in the [NIST
+table](https://www.ncnr.nist.gov/resources/n-lengths/elements/h.html).
+
+**Neutrons in lead** (lab 27). All from the Evaluated Nuclear Structure Data File:
+
+- Below the gap, the separation energy of [²⁰⁸Pb](https://www.nndc.bnl.gov/ensnds/208/Pb/adopted.pdf),
+  7367.87(5) keV, and the levels of [²⁰⁷Pb](https://www.nndc.bnl.gov/ensnds/207/Pb/adopted.pdf)
+  at 0, 569.70, 897.70, 1633.36, 2339.92 and 3415.48 keV (M. J. Martin, *Nuclear
+  Data Sheets* 108, 1583 (2007); F. G. Kondev and S. Lalkovski, *Nuclear Data
+  Sheets* 112, 707 (2011)).
+- Above it, the separation energy of [²⁰⁹Pb](https://www.nndc.bnl.gov/ensnds/209/Pb/adopted.pdf),
+  3937.4(13) keV, and its level at 778.89 keV (F. G. Kondev, 2015).
+
+These take each state to be one neutron or one missing neutron, and nothing else.
+
+**Heavy quarks** (labs 28 and 29). From F. Takahashi et al. (Particle Data Group),
+*Int. J. Mod. Phys. A* 41, 2630011 (2026), the tables of
+[cc̄](https://pdg.lbl.gov/2026/tables/rpp2026-tab-mesons-c-cbar.pdf) and
+[bb̄](https://pdg.lbl.gov/2026/tables/rpp2026-tab-mesons-b-bbar.pdf) mesons. Each
+state counts 2J + 1 times in an average:
+
+| Level | Charmonium | Bottomonium |
+|---|---|---|
+| 1s | η_c(1S), J/ψ | η_b(1S), Υ(1S) |
+| 2s | η_c(2S), ψ(2S) | η_b(2S), Υ(2S) |
+| 3s | | Υ(3S) alone |
+| 1p | χ_c0, χ_c1, χ_c2 | χ_b0, χ_b1, χ_b2 (1P) |
+| 2p | | χ_b0, χ_b1, χ_b2 (2P) |
+| 1d | ψ(3770) alone | Υ₂(1D) alone |
+
+The mass used for η_b(2S), 9999 MeV, rests on one measurement. The Particle Data
+Group [lists it](https://pdglive.lbl.gov/DataBlock.action?node=M200M) but leaves it
+out of the table.
+
 ## Test
 
 ```bash
