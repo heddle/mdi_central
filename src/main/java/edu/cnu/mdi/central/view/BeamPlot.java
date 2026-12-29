@@ -1,15 +1,10 @@
 package edu.cnu.mdi.central.view;
 
-import java.awt.FontMetrics;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.Line2D;
 import java.util.Arrays;
-import java.util.Locale;
 
 import edu.cnu.mdi.central.model.Beam;
 import edu.cnu.mdi.central.model.Kind;
@@ -38,13 +33,11 @@ final class BeamPlot extends PlotCanvas {
 
     BeamPlot() {
         super(data(1, 1), "", " ", "x");
-        getParameters().setEqualScale(true).setLegendDrawing(false).setExtraDrawing(false)
+        getParameters().setEqualScale(true).setRoundTicks(true).setLegendDrawing(false).setExtraDrawing(false)
                 .setExtraPlacement(BoxPlacement.TOP_LEFT).setExtraFont(Fonts.mediumFont)
                 .setExtraStrings("There is no telling the parts", "apart, so this is all of it.")
                 .setAxesFont(Fonts.mediumFont);
-        // The middle should be 0 and the ticks at round numbers, so this draws its own.
-        getPlotTicks().setNumMajorTickX(0);
-        getPlotTicks().setNumMajorTickY(0);
+        getPlotTicks().setTickFont(Fonts.mediumFont);
         getPlotTicks().setNumMinorTickX(0);
         getPlotTicks().setNumMinorTickY(0);
         getParameters().addPlotLine(new Edge());
@@ -122,47 +115,6 @@ final class BeamPlot extends PlotCanvas {
         double width = getWorld().width;
         double all = getPlotData().xMax() - getPlotData().xMin();
         super.scale(Math.max(all / CLOSEST, Math.min(all, width * amount)) / width);
-    }
-
-    @Override
-    public void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Rectangle frame = getActiveBounds();
-        if (frame == null) {
-            return;
-        }
-        Graphics2D g2 = (Graphics2D) g.create();
-        try {
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setFont(Fonts.mediumFont);
-            g2.setColor(WavePlot.DARK);
-            drawTicks(g2, frame);
-        } finally {
-            g2.dispose();
-        }
-    }
-
-    private void drawTicks(Graphics2D g2, Rectangle frame) {
-        FontMetrics fm = g2.getFontMetrics();
-        double size = getWorld().width / 2;
-        Scale scale = Scale.around(0, size, 2);
-        int count = (int) Math.floor(size / scale.step() + 1e-9);
-        AffineTransform upright = g2.getTransform();
-        for (int i = -count; i <= count; i++) {
-            double off = 0.5 * i * scale.step() / size;
-            double x = frame.getCenterX() + off * frame.width;
-            double y = frame.getCenterY() - off * frame.height;
-            String label = i == 0 ? "0"
-                    : String.format(Locale.US, "%." + scale.decimals() + "f", i * scale.step()).replace('-', '\u2212');
-            float half = fm.stringWidth(label) / 2f;
-            g2.draw(new Line2D.Double(x, frame.y + frame.height, x, frame.y + frame.height - 5.0));
-            g2.draw(new Line2D.Double(frame.x, y, frame.x + 5.0, y));
-            g2.drawString(label, (float) x - half, frame.y + frame.height + 2f + fm.getAscent());
-            g2.rotate(-Math.PI / 2, frame.x - 5.0, y);
-            g2.drawString(label, frame.x - 5f - half, (float) y);
-            g2.setTransform(upright);
-        }
     }
 
     /** The edge of the potential, passed off as one of sPlot's plot lines so that it goes over the picture. */
